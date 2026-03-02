@@ -1,0 +1,2075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Made Easy — Technical Platform Specification v4.1</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --primary: #6366f1;
+    --primary-light: #a5b4fc;
+    --primary-bg: #eef2ff;
+    --dark: #0f172a;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --green: #10b981;
+    --orange: #f59e0b;
+    --red: #ef4444;
+    --cyan: #06b6d4;
+    --pink: #ec4899;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    color: var(--text);
+    line-height: 1.7;
+    background: #fff;
+    font-size: 14px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  @media print {
+    body { font-size: 10.5pt; }
+
+    /* ── Remove forced page breaks from ALL sections ── */
+    .page-break { page-break-before: auto; }
+
+    /* Only force breaks at 4 major boundaries */
+    #s0  { page-break-before: always; } /* Exec Summary */
+    #s4  { page-break-before: always; } /* System Architecture */
+    #s9  { page-break-before: always; } /* Database Schema */
+    #s17 { page-break-before: always; } /* Technical Diagrams */
+
+    /* ── Keep headings glued to their content ── */
+    h2, h3, h4 { page-break-after: avoid; }
+
+    /* ── Prevent blocks from splitting across pages ── */
+    .mermaid-wrap,
+    .no-break,
+    .card, .card-grid,
+    .callout,
+    table,
+    .schema, .schema-table,
+    .exec-summary, .exec-kpi,
+    .flow,
+    .pipeline,
+    .module-anatomy,
+    .prompt-box,
+    .tool-grid, .tool-card,
+    .arch {
+      page-break-inside: avoid;
+    }
+
+    /* ── Constrain Mermaid diagrams to A4 page width ── */
+    .mermaid-wrap {
+      overflow: hidden;
+      max-width: 100%;
+      padding: 16px 12px;
+      margin: 12px 0;
+      border: 1px solid #cbd5e1;
+    }
+    .mermaid-wrap .mermaid {
+      overflow: hidden;
+      max-width: 100%;
+    }
+    .mermaid-wrap .mermaid svg {
+      max-width: 100% !important;
+      width: 100% !important;
+      height: auto !important;
+    }
+
+    /* ── Reduce spacing in print ── */
+    .cover { min-height: auto; padding: 60px 36px; }
+    .container { padding: 12px 24px; }
+    h2 { margin: 20px 0 6px 0; font-size: 22px; }
+    h3 { margin: 14px 0 6px 0; }
+    p { margin-bottom: 8px; }
+    .card-grid { gap: 8px; }
+    .tool-grid { gap: 8px; }
+    .schema { gap: 8px; }
+
+    /* ── Tighter tables ── */
+    th { padding: 6px 10px; }
+    td { padding: 6px 10px; }
+
+    /* ── Don't print the horizontal overflow scrollbar ── */
+    .mermaid-wrap { overflow-x: hidden; }
+  }
+
+  @page { margin: 0.5in; size: A4; }
+
+  .container { max-width: 920px; margin: 0 auto; padding: 32px 40px; }
+
+  /* Cover */
+  .cover {
+    background: linear-gradient(135deg, #0f0f1a 0%, #1a1a3e 50%, #0d0d2b 100%);
+    color: #fff;
+    padding: 90px 48px 70px;
+    text-align: center;
+    min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+  }
+  .cover-badge {
+    display: inline-block; border: 1px solid rgba(99,102,241,0.4);
+    background: rgba(99,102,241,0.1); padding: 6px 18px; border-radius: 20px;
+    font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--primary-light); margin-bottom: 28px;
+  }
+  .cover h1 { font-size: 52px; font-weight: 800; letter-spacing: -2px; margin-bottom: 14px; color: #fff; }
+  .cover .subtitle { font-size: 17px; font-weight: 300; color: #94a3b8; max-width: 580px; margin-bottom: 48px; }
+  .cover-meta { display: flex; gap: 36px; font-size: 12px; color: #64748b; }
+  .cover-meta span { display: flex; flex-direction: column; gap: 3px; }
+  .cover-meta strong { color: #cbd5e1; font-weight: 500; }
+
+  /* Typography */
+  h2 {
+    font-size: 26px; font-weight: 800; letter-spacing: -0.5px; color: var(--dark);
+    margin: 48px 0 6px 0; padding-bottom: 10px;
+    border-bottom: 3px solid var(--primary); display: inline-block;
+  }
+  h2 .num { color: var(--primary); margin-right: 6px; }
+  h3 { font-size: 17px; font-weight: 700; color: var(--text); margin: 28px 0 10px 0; }
+  h4 { font-size: 14px; font-weight: 700; color: #334155; margin: 16px 0 6px 0; }
+  p { margin-bottom: 12px; color: #475569; font-size: 14px; }
+  ul, ol { margin: 6px 0 14px 20px; color: #475569; }
+  li { margin-bottom: 5px; }
+  li strong { color: var(--text); }
+  code {
+    background: #f1f5f9; padding: 1px 5px; border-radius: 3px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  }
+
+  /* Tags */
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; margin-right: 4px; }
+  .tag-blue { background: #dbeafe; color: #1d4ed8; }
+  .tag-purple { background: #ede9fe; color: #6d28d9; }
+  .tag-green { background: #d1fae5; color: #065f46; }
+  .tag-orange { background: #ffedd5; color: #c2410c; }
+  .tag-red { background: #fee2e2; color: #b91c1c; }
+  .tag-gray { background: #f1f5f9; color: #475569; }
+  .tag-cyan { background: #cffafe; color: #0e7490; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+  th { text-align: left; padding: 10px 14px; background: var(--dark); color: #fff; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+  th:first-child { border-radius: 6px 0 0 0; } th:last-child { border-radius: 0 6px 0 0; }
+  td { padding: 9px 14px; border-bottom: 1px solid var(--border); color: #475569; }
+  tr:nth-child(even) td { background: #f8fafc; }
+
+  /* Cards */
+  .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+  .card { border: 1px solid var(--border); border-radius: 8px; padding: 18px; background: #fafbfc; }
+  .card.hl { border-color: var(--primary); background: linear-gradient(135deg, #f5f3ff, #eef2ff); }
+  .card.green { border-color: var(--green); background: linear-gradient(135deg, #ecfdf5, #d1fae5); }
+  .card h4 { margin-top: 0; } .card p { font-size: 13px; margin-bottom: 0; }
+
+  /* Callout */
+  .callout { border-left: 4px solid var(--primary); background: #f5f3ff; padding: 14px 18px; border-radius: 0 6px 6px 0; margin: 16px 0; }
+  .callout p { margin: 0; font-size: 13px; color: #4338ca; } .callout strong { color: #312e81; }
+  .callout-green { border-left-color: var(--green); background: #ecfdf5; }
+  .callout-green p { color: #065f46; } .callout-green strong { color: #064e3b; }
+  .callout-orange { border-left-color: var(--orange); background: #fffbeb; }
+  .callout-orange p { color: #92400e; } .callout-orange strong { color: #78350f; }
+
+  hr { border: none; height: 1px; background: var(--border); margin: 32px 0; }
+
+  /* TOC */
+  .toc { columns: 2; column-gap: 24px; }
+  .toc a { display: block; padding: 7px 0; color: #475569; text-decoration: none; border-bottom: 1px solid #f1f5f9; font-size: 13px; break-inside: avoid; }
+  .toc .toc-num { color: var(--primary); font-weight: 700; margin-right: 10px; }
+
+  /* Flow Steps */
+  .flow { display: flex; gap: 0; margin: 16px 0; align-items: stretch; flex-wrap: wrap; }
+  .flow-step { flex: 1; min-width: 100px; padding: 14px 12px; background: #f8fafc; border: 1px solid var(--border); text-align: center; }
+  .flow-step:first-child { border-radius: 8px 0 0 8px; }
+  .flow-step:last-child { border-radius: 0 8px 8px 0; }
+  .flow-num { display: inline-block; width: 26px; height: 26px; line-height: 26px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; font-size: 12px; margin-bottom: 6px; }
+  .flow-step h5 { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .flow-step p { font-size: 11px; margin: 0; }
+  .flow-arr { display: flex; align-items: center; color: var(--primary); font-size: 18px; font-weight: 700; padding: 0 2px; }
+
+  /* Architecture */
+  .arch { background: var(--dark); border-radius: 10px; padding: 24px; margin: 16px 0; color: #94a3b8; }
+  .arch-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  .arch-label.fe { color: #6ee7b7; }
+  .arch-label.be { color: #fbbf24; }
+  .arch-label.db { color: #f9a8d4; }
+  .arch-label.ai { color: #67e8f9; }
+  .arch-row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .arch-box {
+    flex: 1; min-width: 90px; border: 1px solid #334155; border-radius: 6px;
+    padding: 10px 12px; text-align: center; font-size: 12px; font-weight: 600;
+  }
+  .arch-box.shell { background: rgba(99,102,241,0.15); border-color: rgba(99,102,241,0.4); color: var(--primary-light); }
+  .arch-box.tool { background: rgba(249,168,212,0.1); border-color: rgba(249,168,212,0.3); color: #f9a8d4; }
+  .arch-box.shared { background: rgba(251,191,36,0.1); border-color: rgba(251,191,36,0.3); color: #fbbf24; }
+  .arch-box.data { background: rgba(110,231,183,0.1); border-color: rgba(110,231,183,0.3); color: #6ee7b7; }
+  .arch-box.ai { background: rgba(103,232,249,0.1); border-color: rgba(103,232,249,0.3); color: #67e8f9; }
+  .arch-pipe { text-align: center; color: #475569; font-size: 18px; margin: 4px 0; }
+
+  /* Schema */
+  .schema { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+  .schema-table { border: 2px solid var(--border); border-radius: 8px; overflow: hidden; font-size: 12px; }
+  .schema-table.primary { border-color: var(--primary); }
+  .schema-table.green { border-color: var(--green); }
+  .schema-table.cyan { border-color: var(--cyan); }
+  .schema-header { padding: 8px 12px; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .schema-header.primary { background: var(--primary); color: #fff; }
+  .schema-header.green { background: var(--green); color: #fff; }
+  .schema-header.gray { background: #64748b; color: #fff; }
+  .schema-header.cyan { background: var(--cyan); color: #fff; }
+  .schema-col { padding: 4px 12px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; }
+  .schema-col:last-child { border-bottom: none; }
+  .schema-col .name { font-weight: 600; color: var(--text); }
+  .schema-col .type { color: var(--muted); font-size: 11px; }
+  .schema-col .pk { color: var(--primary); font-weight: 700; font-size: 10px; }
+  .schema-col .fk { color: var(--orange); font-weight: 600; font-size: 10px; }
+
+  /* Pipeline */
+  .pipeline { margin: 16px 0; }
+  .pipe-step { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 0; }
+  .pipe-line { display: flex; flex-direction: column; align-items: center; width: 24px; flex-shrink: 0; }
+  .pipe-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--primary); border: 3px solid var(--primary-bg); flex-shrink: 0; }
+  .pipe-connector { width: 2px; background: #c7d2fe; flex: 1; min-height: 20px; }
+  .pipe-content { padding: 4px 0 16px 0; }
+  .pipe-content h5 { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .pipe-content p { font-size: 12px; margin: 0; }
+
+  /* Timeline */
+  .timeline { border-left: 3px solid var(--border); padding-left: 20px; margin: 16px 0; }
+  .tl-item { margin-bottom: 20px; position: relative; }
+  .tl-item::before {
+    content: ''; position: absolute; left: -26px; top: 4px;
+    width: 10px; height: 10px; border-radius: 50%; background: var(--primary); border: 3px solid #e0e7ff;
+  }
+  .tl-item.done::before { background: var(--green); border-color: #d1fae5; }
+  .tl-item h5 { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .tl-item p { font-size: 13px; margin: 0; }
+
+  /* Tool Cards */
+  .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .tool-card { border: 1px solid var(--border); border-radius: 8px; padding: 14px; background: #fff; }
+  .tool-card .icon { font-size: 22px; margin-bottom: 6px; }
+  .tool-card h5 { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .tool-card p { font-size: 12px; margin: 0; color: var(--muted); }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .status-built { color: #059669; font-weight: 600; }
+
+  /* Module Anatomy */
+  .module-anatomy { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; margin: 16px 0; border: 2px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .ma-col { padding: 16px; }
+  .ma-col:not(:last-child) { border-right: 2px solid var(--border); }
+  .ma-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  .ma-item { padding: 6px 10px; margin-bottom: 5px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+
+  /* Code box */
+  .prompt-box {
+    background: #0f172a; color: #e2e8f0; padding: 18px 22px; border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6;
+    margin: 12px 0; white-space: pre-wrap; word-break: break-word;
+  }
+
+  /* Mermaid — LARGE readable diagrams */
+  .mermaid-wrap {
+    margin: 24px 0;
+    overflow-x: auto;
+    background: #ffffff;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 32px 24px;
+  }
+  .mermaid-wrap .mermaid {
+    display: flex;
+    justify-content: center;
+  }
+
+  /* FORCE all Mermaid text to be dark and readable */
+  .mermaid-wrap .mermaid svg text {
+    fill: #1e293b !important;
+    font-size: 15px !important;
+    font-family: 'Inter', sans-serif !important;
+  }
+  /* Actor boxes (sequence diagrams) */
+  .mermaid-wrap .mermaid svg .actor {
+    fill: #eef2ff !important;
+    stroke: #6366f1 !important;
+    stroke-width: 2px !important;
+  }
+  .mermaid-wrap .mermaid svg text.actor {
+    fill: #1e293b !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+  }
+  /* Sequence message text */
+  .mermaid-wrap .mermaid svg .messageText {
+    fill: #1e293b !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+  }
+  /* Sequence lifelines */
+  .mermaid-wrap .mermaid svg .activation0,
+  .mermaid-wrap .mermaid svg .activation1,
+  .mermaid-wrap .mermaid svg .activation2 {
+    fill: #eef2ff !important;
+    stroke: #6366f1 !important;
+  }
+  /* Notes in sequence diagrams */
+  .mermaid-wrap .mermaid svg .note {
+    fill: #fef3c7 !important;
+    stroke: #f59e0b !important;
+  }
+  .mermaid-wrap .mermaid svg .noteText {
+    fill: #1e293b !important;
+    font-size: 13px !important;
+  }
+  /* Loop/rect labels */
+  .mermaid-wrap .mermaid svg .loopText,
+  .mermaid-wrap .mermaid svg .labelText {
+    fill: #1e293b !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+  }
+  /* Rect/loop backgrounds */
+  .mermaid-wrap .mermaid svg .loopLine {
+    stroke: #94a3b8 !important;
+  }
+  /* ER diagram entity labels */
+  .mermaid-wrap .mermaid svg .entityLabel text {
+    fill: #1e293b !important;
+    font-size: 14px !important;
+  }
+  .mermaid-wrap .mermaid svg .relationshipLabel text {
+    fill: #1e293b !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+  }
+  /* Flowchart node text */
+  .mermaid-wrap .mermaid svg .nodeLabel {
+    color: #1e293b !important;
+    font-size: 14px !important;
+  }
+  .mermaid-wrap .mermaid svg .edgeLabel {
+    font-size: 13px !important;
+    color: #1e293b !important;
+    background-color: #ffffff !important;
+  }
+  /* Cluster / subgraph labels */
+  .mermaid-wrap .mermaid svg .cluster-label text,
+  .mermaid-wrap .mermaid svg .cluster text {
+    fill: #1e293b !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+  }
+
+  .mermaid-caption { text-align: center; font-size: 12px; color: var(--muted); margin-top: 10px; font-style: italic; }
+
+  /* Exec Summary Box */
+  .exec-summary {
+    background: linear-gradient(135deg, #f5f3ff, #eef2ff);
+    border: 2px solid var(--primary);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin: 20px 0;
+  }
+  .exec-summary h3 { margin-top: 0; color: var(--primary); }
+  .exec-summary p { font-size: 14px; }
+  .exec-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+  .exec-kpi-item { text-align: center; padding: 12px; background: #fff; border-radius: 8px; border: 1px solid var(--border); }
+  .exec-kpi-item .num { font-size: 28px; font-weight: 800; color: var(--primary); }
+  .exec-kpi-item .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      primaryColor: '#eef2ff',
+      primaryTextColor: '#1e293b',
+      primaryBorderColor: '#6366f1',
+      lineColor: '#64748b',
+      secondaryColor: '#d1fae5',
+      secondaryTextColor: '#1e293b',
+      secondaryBorderColor: '#10b981',
+      tertiaryColor: '#f1f5f9',
+      tertiaryTextColor: '#1e293b',
+      fontSize: '15px',
+      fontFamily: 'Inter, sans-serif',
+      nodeTextColor: '#1e293b',
+      edgeLabelBackground: '#ffffff',
+      clusterBkg: '#f8fafc',
+      clusterBorder: '#cbd5e1',
+      noteBkgColor: '#fef3c7',
+      noteTextColor: '#1e293b',
+      noteBorderColor: '#f59e0b',
+      actorTextColor: '#1e293b',
+      actorBkg: '#eef2ff',
+      actorBorder: '#6366f1',
+      actorLineColor: '#94a3b8',
+      signalColor: '#1e293b',
+      signalTextColor: '#1e293b',
+      labelBoxBkgColor: '#eef2ff',
+      labelBoxBorderColor: '#6366f1',
+      labelTextColor: '#1e293b',
+      loopTextColor: '#1e293b',
+      activationBkgColor: '#eef2ff',
+      activationBorderColor: '#6366f1',
+      sequenceNumberColor: '#ffffff',
+    },
+    er: {
+      useMaxWidth: false,
+      layoutDirection: 'TB',
+      fontSize: 15,
+      entityPadding: 20,
+      minEntityWidth: 180,
+      minEntityHeight: 40,
+    },
+    flowchart: {
+      useMaxWidth: false,
+      curve: 'basis',
+      padding: 20,
+      nodeSpacing: 50,
+      rankSpacing: 60,
+      htmlLabels: true,
+    },
+    sequence: {
+      useMaxWidth: false,
+      mirrorActors: false,
+      messageAlign: 'center',
+      width: 200,
+      height: 45,
+      boxMargin: 14,
+      noteMargin: 16,
+      messageMargin: 45,
+      actorFontSize: 16,
+      messageFontSize: 15,
+      noteFontSize: 14,
+      actorFontWeight: 700,
+    },
+  });
+</script>
+</head>
+<body>
+
+<!-- ========== COVER ========== -->
+<div class="cover">
+  <div class="cover-badge">Technical Platform Specification &middot; C4 Architecture</div>
+  <h1>AI Made Easy</h1>
+  <p class="subtitle">A modular AI marketing platform. One business profile. Multiple tools. One unified experience.</p>
+  <div class="cover-meta">
+    <span><strong>Version</strong> 4.1</span>
+    <span><strong>Date</strong> March 2, 2026</span>
+    <span><strong>Framework</strong> C4 + arc42</span>
+    <span><strong>Prepared for</strong> Walt Clay</span>
+  </div>
+</div>
+
+<!-- ========== TOC ========== -->
+<div class="container">
+  <h2>Table of Contents</h2>
+  <div class="toc">
+    <a href="#s0"><span class="toc-num">00</span> Executive Summary</a>
+    <a href="#s1"><span class="toc-num">01</span> Platform Overview &mdash; What is AI Made Easy?</a>
+    <a href="#s2"><span class="toc-num">02</span> Tool Inventory &mdash; What's Inside</a>
+    <a href="#s3"><span class="toc-num">03</span> Technical Stack &amp; Hosting</a>
+    <a href="#s4"><span class="toc-num">04</span> System Architecture (C4 Context + Containers)</a>
+    <a href="#s5"><span class="toc-num">05</span> Component Design &mdash; Tool Module Anatomy</a>
+    <a href="#s6"><span class="toc-num">06</span> Onboarding &amp; Business Context</a>
+    <a href="#s7"><span class="toc-num">07</span> Deep Research Engine</a>
+    <a href="#s8"><span class="toc-num">08</span> AI Hub Dashboard &amp; Tool Switching</a>
+    <a href="#s9"><span class="toc-num">09</span> Database Schema</a>
+    <a href="#s10"><span class="toc-num">10</span> Billing &amp; Credits System</a>
+    <a href="#s11"><span class="toc-num">11</span> Admin Dashboard</a>
+    <a href="#s12"><span class="toc-num">12</span> Error Handling &amp; Resilience</a>
+    <a href="#s13"><span class="toc-num">13</span> Security &amp; Data Isolation</a>
+    <a href="#s14"><span class="toc-num">14</span> What's Already Built</a>
+    <a href="#s15"><span class="toc-num">15</span> Integration Plan</a>
+    <a href="#s16"><span class="toc-num">16</span> Roadmap</a>
+    <a href="#s17"><span class="toc-num">17</span> Technical Diagrams (ERD, Use Cases, Sequences)</a>
+  </div>
+</div>
+
+<!-- ========== 00 EXECUTIVE SUMMARY ========== -->
+<div class="container page-break" id="s0">
+  <h2><span class="num">00.</span> Executive Summary</h2>
+
+  <div class="exec-summary">
+    <h3>What This Document Covers</h3>
+    <p>This specification describes <strong>AI Made Easy (AME)</strong> &mdash; a modular SaaS platform that bundles multiple AI marketing tools into one product. A small business owner signs up once, fills in their business details, and gets access to ad creation, email writing, landing page generation, lead magnets, and marketing calendars &mdash; all pre-loaded with their brand data.</p>
+    <p>The first tool (Static Ads Generator) is <strong>already built and deployed</strong>. This document defines the full platform vision, technical architecture, database design, billing model, and admin panel &mdash; everything needed to expand from one tool to the complete platform.</p>
+
+    <div class="exec-kpi">
+      <div class="exec-kpi-item"><div class="num">10+</div><div class="label">AI Tools Planned</div></div>
+      <div class="exec-kpi-item"><div class="num">1</div><div class="label">Tool Shipped</div></div>
+      <div class="exec-kpi-item"><div class="num">5</div><div class="label">AI APIs Used</div></div>
+      <div class="exec-kpi-item"><div class="num">4</div><div class="label">Pricing Tiers</div></div>
+    </div>
+  </div>
+
+  <h3>Key Decisions</h3>
+  <table>
+    <tr><th>Decision</th><th>Choice</th><th>Why</th></tr>
+    <tr><td>Architecture style</td><td>Modular monolith (not microservices)</td><td>Simpler ops, fast iteration, same codebase for all tools</td></tr>
+    <tr><td>AI orchestration</td><td>LangGraph state machines</td><td>Multi-step pipelines with conditional branching, retry, streaming</td></tr>
+    <tr><td>Billing model</td><td>Credit-based via Stripe</td><td>Predictable for users, trackable per-action for cost control</td></tr>
+    <tr><td>Production hosting</td><td>Vercel (frontend) + Google Cloud Run (backend)</td><td>Auto-scaling, scale-to-zero, multi-region, cost-efficient</td></tr>
+    <tr><td>Database</td><td>Supabase (Postgres + Auth + Storage)</td><td>All-in-one: DB, auth, storage, real-time &mdash; one vendor</td></tr>
+    <tr><td>Tool expansion pattern</td><td>3-file plugin pattern</td><td>Each new tool = 1 route + 1 router + 1 pipeline. No rebuilds.</td></tr>
+  </table>
+</div>
+
+<!-- ========== 01 PLATFORM OVERVIEW ========== -->
+<div class="container page-break" id="s1">
+  <h2><span class="num">01.</span> Platform Overview</h2>
+  <h3>What is AI Made Easy?</h3>
+  <p><strong>AI Made Easy (AME)</strong> is a modular SaaS platform that puts multiple AI marketing tools under one roof. Instead of using separate apps for ads, emails, landing pages, and content &mdash; each with its own account and zero shared context &mdash; AME gives you one hub where you describe your business once and every tool comes pre-loaded with your brand data.</p>
+
+  <div class="callout"><p><strong>Core principle:</strong> Describe your business once. Get ads, emails, landing pages, lead magnets, and a marketing calendar &mdash; all on-brand, all backed by deep market research, all from one dashboard.</p></div>
+
+  <h3>How It Works (5 Steps)</h3>
+  <div class="flow">
+    <div class="flow-step"><div class="flow-num">1</div><h5>Sign Up</h5><p>Email or Google OAuth</p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">2</div><h5>Onboard</h5><p>Business name, audience, brand voice, colors, logo</p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">3</div><h5>Research</h5><p>AI scrapes competitors &amp; market trends automatically</p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">4</div><h5>Dashboard</h5><p>All tools visible, pre-filled, ready to use</p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">5</div><h5>Generate</h5><p>Pick a tool, describe what you want, hit Go</p></div>
+  </div>
+
+  <h3>Key Properties</h3>
+  <div class="card-grid">
+    <div class="card hl"><h4>Shared Business Context</h4><p>One <code>business_context</code> record per user. Every tool reads from it. 80-90% of inputs are pre-filled automatically.</p></div>
+    <div class="card hl"><h4>Modular Plugin System</h4><p>Each tool = 1 Next.js route + 1 FastAPI router + 1 LangGraph pipeline. Adding a new tool means adding 3 files, not rebuilding the app.</p></div>
+    <div class="card"><h4>Deep Research Backbone</h4><p>AI scrapes competitors, analyzes market trends, and surfaces insights. Stored as structured JSON. Every tool reads it to generate smarter output.</p></div>
+    <div class="card"><h4>Consistent Brand Voice</h4><p>Brand tone, messaging style, visual identity &mdash; set once during onboarding, applied to every output across every tool.</p></div>
+  </div>
+
+  <h3>Two-Tier Tool Model</h3>
+  <table>
+    <tr><th>Tier</th><th>Name</th><th>Description</th><th>Complexity</th></tr>
+    <tr><td><span class="tag tag-blue">Tier 1</span></td><td><strong>Digital Minions</strong></td><td>Quick single-step tools. You give a prompt, you get structured output. No file uploads, no multi-turn.</td><td>1 LangGraph node, text-only</td></tr>
+    <tr><td><span class="tag tag-purple">Tier 2</span></td><td><strong>Robust Apps</strong></td><td>Multi-step tools with iterative AI refinement, file generation, chat-based tweaking, and rich UI.</td><td>3-7 LangGraph nodes, mixed media</td></tr>
+  </table>
+</div>
+
+<!-- ========== 02 TOOL INVENTORY ========== -->
+<div class="container page-break" id="s2">
+  <h2><span class="num">02.</span> Tool Inventory</h2>
+
+  <h3>Tier 1 &mdash; Digital Minions <span class="tag tag-blue">Quick Tools</span></h3>
+  <p>Simple, single-step AI tools. You provide a prompt + context, and get structured output back.</p>
+  <div class="tool-grid">
+    <div class="tool-card">
+      <div class="icon">&#127919;</div>
+      <h5>Landing Page Copywriter</h5>
+      <p>Generates full LP copy: hero, features, testimonials, CTAs. Uses business context + campaign goal. Output: structured JSON sections.</p>
+      <div style="margin-top:6px;"><span class="tag tag-blue">Copy</span><span class="tag tag-gray">1 node</span></div>
+    </div>
+    <div class="tool-card">
+      <div class="icon">&#128269;</div>
+      <h5>Landing Page Analyzer</h5>
+      <p>Paste a URL &rarr; AI scrapes and grades your page: CTA strength, copy clarity, conversion elements, mobile UX. Returns scored report.</p>
+      <div style="margin-top:6px;"><span class="tag tag-purple">Analysis</span><span class="tag tag-gray">1 node</span></div>
+    </div>
+    <div class="tool-card">
+      <div class="icon">&#9993;</div>
+      <h5>Email Brainstormer</h5>
+      <p>Enter a campaign goal &rarr; get 5-10 email subject lines + angle ideas with timing recommendations. Powered by deep research data.</p>
+      <div style="margin-top:6px;"><span class="tag tag-green">Email</span><span class="tag tag-gray">1 node</span></div>
+    </div>
+    <div class="tool-card">
+      <div class="icon">&#128161;</div>
+      <h5>Lead Magnet Ideation</h5>
+      <p>Generates lead magnet concepts (checklists, guides, quizzes, templates) from audience pain points discovered by the research engine.</p>
+      <div style="margin-top:6px;"><span class="tag tag-orange">Strategy</span><span class="tag tag-gray">1 node</span></div>
+    </div>
+  </div>
+
+  <h3>Tier 2 &mdash; Robust Apps <span class="tag tag-purple">Full Pipelines</span></h3>
+  <p>Multi-step tools with richer UI, iterative AI refinement, file generation, and chat-based tweaking.</p>
+  <div class="tool-grid">
+    <div class="tool-card" style="border-color: var(--green);">
+      <div class="icon">&#127912;</div>
+      <h5>Static Ads Generator</h5>
+      <p>5-node pipeline: analyze brief &rarr; strategy &rarr; concepts &rarr; copy &rarr; image generation. Chat-based tweaks. SSE streaming progress.</p>
+      <div style="margin-top:6px;"><span class="tag tag-red">Ads</span><span class="tag tag-green">SHIPPED</span></div>
+    </div>
+    <div class="tool-card">
+      <div class="icon">&#9993;</div>
+      <h5>Multi-purpose Email Writer</h5>
+      <p>Welcome sequences, newsletters, promos, re-engagement flows. Pipeline: strategy &rarr; outline &rarr; write &rarr; refine. Exports HTML or plain text.</p>
+      <div style="margin-top:6px;"><span class="tag tag-blue">Email</span><span class="tag tag-gray">5 nodes</span></div>
+    </div>
+    <div class="tool-card">
+      <div class="icon">&#128214;</div>
+      <h5>Lead Magnet PDF Writer</h5>
+      <p>Multi-chapter PDF: outline &rarr; write sections &rarr; layout &rarr; export branded PDF. Uses your brand colors, logo, and voice throughout.</p>
+      <div style="margin-top:6px;"><span class="tag tag-purple">Content</span><span class="tag tag-gray">6 nodes</span></div>
+    </div>
+    <div class="tool-card">
+      <div class="icon">&#128197;</div>
+      <h5>Marketing Calendar Planner</h5>
+      <p>AI-generated 30/60/90-day content calendar. Channel mix, themes, content briefs, posting schedule. Exportable as CSV or ICS.</p>
+      <div style="margin-top:6px;"><span class="tag tag-green">Strategy</span><span class="tag tag-gray">4 nodes</span></div>
+    </div>
+    <div class="tool-card">
+      <div class="icon">&#128260;</div>
+      <h5>Facebook Ads Modifier</h5>
+      <p>Upload existing creatives &rarr; AI analyzes copy + image &rarr; suggests improvements &rarr; regenerates variants. Supports reference image input.</p>
+      <div style="margin-top:6px;"><span class="tag tag-orange">Ads</span><span class="tag tag-gray">4 nodes</span></div>
+    </div>
+    <div class="tool-card">
+      <div class="icon">&#128640;</div>
+      <h5>Future Tools</h5>
+      <p>SEO content writer, social media post generator, review response writer, brand kit generator, chatbot builder. Same modular pattern.</p>
+      <div style="margin-top:6px;"><span class="tag tag-gray">Planned</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 03 TECHNICAL STACK ========== -->
+<div class="container page-break" id="s3">
+  <h2><span class="num">03.</span> Technical Stack &amp; Hosting</h2>
+  <p>The same proven stack as the shipped Ad Creative tool. The application code stays identical &mdash; only the hosting layer changes between development and production.</p>
+  <table>
+    <tr><th>Layer</th><th>Technology</th><th>What It Does</th></tr>
+    <tr><td><strong>Frontend</strong></td><td><code>Next.js 16</code> + React 19 + Tailwind + shadcn/ui</td><td>App Router, server components, tool UIs, dashboard</td></tr>
+    <tr><td><strong>Backend API</strong></td><td><code>FastAPI</code> (Python 3.12)</td><td>REST endpoints + SSE streaming, async I/O</td></tr>
+    <tr><td><strong>AI Orchestration</strong></td><td><code>LangGraph</code> state machines</td><td>Multi-step pipelines per tool, conditional branching, retry</td></tr>
+    <tr><td><strong>Database</strong></td><td><code>Supabase</code> (PostgreSQL 15)</td><td>Users, business data, research, tool outputs, notifications</td></tr>
+    <tr><td><strong>Auth</strong></td><td>Supabase Auth (JWKS/ES256 + HS256)</td><td>JWT tokens, email/password, Google OAuth, sessions</td></tr>
+    <tr><td><strong>Storage</strong></td><td>Supabase Storage (S3-compatible)</td><td>Images, PDFs, user uploads, generated assets</td></tr>
+    <tr><td><strong>LLM (Copy)</strong></td><td><code>Claude 4.5 Sonnet</code> (Anthropic)</td><td>Strategy, copy generation, analysis, synthesis</td></tr>
+    <tr><td><strong>Image Gen</strong></td><td><code>Nano Banana 2</code> (fal.ai)</td><td>Ad images, visual content, branded graphics</td></tr>
+    <tr><td><strong>Image Edit</strong></td><td><code>GPT Image 1</code> (OpenAI)</td><td>Tweak existing images, reference-based edits</td></tr>
+    <tr><td><strong>Research</strong></td><td>Perplexity API + Web Scraping</td><td>Competitor analysis, market trends, audience insights</td></tr>
+    <tr><td><strong>Real-time</strong></td><td>Server-Sent Events (SSE)</td><td>Live progress during generation pipelines</td></tr>
+    <tr><td><strong>Retry/Queue</strong></td><td><code>tenacity</code> (exponential backoff)</td><td>Rate-limit handling for fal.ai and external APIs</td></tr>
+    <tr><td><strong>Payments</strong></td><td><code>Stripe</code> (Checkout + Webhooks)</td><td>Subscriptions, credit purchases, invoices</td></tr>
+  </table>
+
+  <h3>Hosting Strategy: Dev vs Production</h3>
+  <p>Application code and Docker images stay the same. Only the deploy target changes.</p>
+  <table>
+    <tr><th>Layer</th><th>Dev / MVP</th><th>Production</th><th>Why</th></tr>
+    <tr>
+      <td><strong>Frontend</strong></td>
+      <td>Vercel</td>
+      <td>Vercel <span class="tag tag-green">stays</span></td>
+      <td>Purpose-built for Next.js. Edge CDN, instant deploys, preview URLs.</td>
+    </tr>
+    <tr>
+      <td><strong>Backend</strong></td>
+      <td>Railway</td>
+      <td>Google Cloud Run <span class="tag tag-orange">migrates</span></td>
+      <td>Auto-scaling to zero, multi-region, managed load balancing. Same Docker image &mdash; zero code changes.</td>
+    </tr>
+    <tr>
+      <td><strong>Database</strong></td>
+      <td>Supabase (shared)</td>
+      <td>Supabase Pro <span class="tag tag-green">stays</span></td>
+      <td>Dedicated Postgres, connection pooling, daily backups. Same API.</td>
+    </tr>
+    <tr>
+      <td><strong>Storage</strong></td>
+      <td>Supabase Storage</td>
+      <td>Supabase + CDN <span class="tag tag-green">stays</span></td>
+      <td>Add CDN layer for image delivery. Storage API unchanged.</td>
+    </tr>
+    <tr>
+      <td><strong>Background Jobs</strong></td>
+      <td>In-process (asyncio)</td>
+      <td>Cloud Tasks / Pub-Sub <span class="tag tag-orange">adds</span></td>
+      <td>Long-running pipelines move to managed task queues for reliability.</td>
+    </tr>
+  </table>
+
+  <div class="callout"><p><strong>Migration is simple:</strong> Railway is great for shipping fast during development. When the platform goes live with paying users, the backend moves to <strong>Google Cloud Run</strong>. Same Docker image, same FastAPI app &mdash; just a different deploy target. Can be done in an afternoon.</p></div>
+</div>
+
+<!-- ========== 04 SYSTEM ARCHITECTURE (C4) ========== -->
+<div class="container page-break" id="s4">
+  <h2><span class="num">04.</span> System Architecture</h2>
+  <p>Following the <strong>C4 model</strong> (Context, Containers, Components, Code), this section covers the top two levels: how AME sits in the world (Context) and what major containers make up the system.</p>
+
+  <h3>C4 Level 1 &mdash; System Context</h3>
+  <p>Who uses AME and what external systems does it talk to?</p>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+flowchart TB
+    User["Business Owner\n(browser)"]
+    Admin["Platform Admin\n(Walt)"]
+
+    subgraph AME ["AI Made Easy Platform"]
+        FE["Next.js\nFrontend"]
+        BE["FastAPI\nBackend"]
+        DB["Supabase\nDatabase + Storage"]
+    end
+
+    Claude["Claude 4.5\nAnthropic"]
+    Fal["Nano Banana 2\nfal.ai"]
+    GPT["GPT Image 1\nOpenAI"]
+    Perp["Perplexity\nResearch API"]
+    Stripe["Stripe\nPayments"]
+
+    User -->|uses| FE
+    Admin -->|manages via| FE
+    FE -->|API calls| BE
+    BE -->|reads/writes| DB
+    BE -->|copy generation| Claude
+    BE -->|image generation| Fal
+    BE -->|image editing| GPT
+    BE -->|market research| Perp
+    BE -->|billing| Stripe
+
+    style AME fill:#eef2ff,stroke:#6366f1,stroke-width:2px,color:#1e293b
+    style User fill:#dbeafe,stroke:#3b82f6,color:#1e293b
+    style Admin fill:#fee2e2,stroke:#ef4444,color:#1e293b
+    style Claude fill:#ede9fe,stroke:#8b5cf6,color:#1e293b
+    style Fal fill:#cffafe,stroke:#06b6d4,color:#1e293b
+    style GPT fill:#fef3c7,stroke:#f59e0b,color:#1e293b
+    style Perp fill:#d1fae5,stroke:#10b981,color:#1e293b
+    style Stripe fill:#fce7f3,stroke:#ec4899,color:#1e293b
+    </pre>
+  </div>
+  <p class="mermaid-caption">Fig 4.1 &mdash; C4 Context Diagram. Business owners and admins interact with the platform. Backend calls 5 external APIs for AI, research, and billing.</p>
+
+  <h3>C4 Level 2 &mdash; Container Diagram</h3>
+  <div class="arch">
+    <div class="arch-label fe">Frontend &mdash; Next.js 16 on Vercel</div>
+    <div class="arch-row">
+      <div class="arch-box shell" style="flex: 3;">Platform Shell &mdash; AppShell, Auth, Navigation, NotificationBell, CreditsMeter</div>
+    </div>
+    <div class="arch-row">
+      <div class="arch-box tool">/tools/ads<br><small>Ad Creator</small></div>
+      <div class="arch-box tool">/tools/email<br><small>Email Writer</small></div>
+      <div class="arch-box tool">/tools/landing<br><small>LP Writer</small></div>
+      <div class="arch-box tool">/tools/lead<br><small>Lead Magnet</small></div>
+      <div class="arch-box tool">/tools/calendar<br><small>Calendar</small></div>
+      <div class="arch-box tool" style="opacity: 0.4;">/tools/*<br><small>Future</small></div>
+    </div>
+    <div class="arch-row" style="margin-top: 4px;">
+      <div class="arch-box shared" style="flex: 3;">Shared UI: ProgressBar, FileUploader, ModelSelector, ResultCards, ChatInterface, VersionHistory</div>
+    </div>
+
+    <div class="arch-pipe">&darr; &darr; HTTPS + Bearer JWT &darr; &darr;</div>
+
+    <div class="arch-label be">Backend API &mdash; FastAPI on Railway &rarr; Cloud Run</div>
+    <div class="arch-row">
+      <div class="arch-box shared" style="flex: 3;">Middleware: JWT Auth &bull; CORS &bull; Rate Limiter &bull; Request Logger</div>
+    </div>
+    <div class="arch-row">
+      <div class="arch-box tool">/api/generate<br>/api/tweak</div>
+      <div class="arch-box tool">/api/email/*</div>
+      <div class="arch-box tool">/api/lp/*</div>
+      <div class="arch-box tool">/api/lead/*</div>
+      <div class="arch-box tool">/api/calendar/*</div>
+      <div class="arch-box tool" style="opacity: 0.4;">/api/*</div>
+    </div>
+    <div class="arch-row" style="margin-top: 4px;">
+      <div class="arch-box shared">Shared Services<br><small>supabase_service, notifications, billing</small></div>
+      <div class="arch-box data" style="flex: 2;">LangGraph Pipelines<br><small>gen_graph, tweak_graph, email_graph, lp_graph, etc.</small></div>
+    </div>
+
+    <div class="arch-pipe">&darr; queries &darr; &nbsp;&nbsp;&nbsp;&nbsp; &darr; API calls &darr;</div>
+
+    <div style="display: flex; gap: 16px;">
+      <div style="flex: 1;">
+        <div class="arch-label db">Data Layer (Supabase)</div>
+        <div class="arch-row">
+          <div class="arch-box data">profiles</div>
+          <div class="arch-box data">business_context</div>
+          <div class="arch-box data">business_research</div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-box tool">projects</div>
+          <div class="arch-box tool">generations</div>
+          <div class="arch-box tool">notifications</div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-box tool">subscriptions</div>
+          <div class="arch-box tool">credit_ledger</div>
+          <div class="arch-box tool">usage_events</div>
+        </div>
+      </div>
+      <div style="flex: 0.6;">
+        <div class="arch-label ai">External AI APIs</div>
+        <div class="arch-row"><div class="arch-box ai">Claude 4.5 Sonnet</div></div>
+        <div class="arch-row"><div class="arch-box ai">Nano Banana 2 (fal.ai)</div></div>
+        <div class="arch-row"><div class="arch-box ai">GPT Image 1 (OpenAI)</div></div>
+        <div class="arch-row"><div class="arch-box ai">Perplexity (Research)</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="mermaid-caption">Fig 4.2 &mdash; Container Diagram. Frontend (Vercel) &rarr; Backend (Cloud Run) &rarr; Database (Supabase) + External AI APIs.</p>
+</div>
+
+<!-- ========== 05 COMPONENT DESIGN ========== -->
+<div class="container page-break" id="s5">
+  <h2><span class="num">05.</span> Component Design &mdash; Tool Module Anatomy</h2>
+  <p>Every tool follows the exact same 3-file pattern. Adding a new tool means creating these 3 modules and wiring them to the shared platform. This is the <strong>C4 Level 3 (Component)</strong> view.</p>
+
+  <div class="module-anatomy">
+    <div class="ma-col" style="background: #ecfdf5;">
+      <div class="ma-label" style="color: #065f46;">Frontend (Next.js)</div>
+      <div class="ma-item" style="background: #d1fae5; color: #065f46;">app/(app)/tools/{name}/page.tsx</div>
+      <div class="ma-item" style="background: #d1fae5; color: #065f46;">app/(app)/tools/{name}/create/page.tsx</div>
+      <div class="ma-item" style="background: #d1fae5; color: #065f46;">components/{Name}Results.tsx</div>
+      <div class="ma-item" style="background: #a7f3d0; color: #065f46;">lib/api.ts &mdash; add endpoints</div>
+    </div>
+    <div class="ma-col" style="background: #fffbeb;">
+      <div class="ma-label" style="color: #92400e;">Backend (FastAPI)</div>
+      <div class="ma-item" style="background: #fef3c7; color: #92400e;">app/routers/{name}.py</div>
+      <div class="ma-item" style="background: #fef3c7; color: #92400e;">app/agent/{name}_graph.py</div>
+      <div class="ma-item" style="background: #fde68a; color: #92400e;">app/main.py &mdash; register router</div>
+      <div class="ma-item" style="background: #fde68a; color: #92400e;">app/services/supabase_service.py &mdash; CRUD</div>
+    </div>
+    <div class="ma-col" style="background: #fce7f3;">
+      <div class="ma-label" style="color: #be185d;">Database (Supabase)</div>
+      <div class="ma-item" style="background: #fbcfe8; color: #be185d;">migrations/{NNN}_{name}.sql</div>
+      <div class="ma-item" style="background: #fbcfe8; color: #be185d;">{name}_projects table</div>
+      <div class="ma-item" style="background: #fbcfe8; color: #be185d;">{name}_outputs table</div>
+      <div class="ma-item" style="background: #f9a8d4; color: #be185d;">RLS policies per user_id</div>
+    </div>
+  </div>
+
+  <h3>LangGraph Pipeline Pattern (every tool follows this)</h3>
+  <div class="pipeline">
+    <div class="pipe-step">
+      <div class="pipe-line"><div class="pipe-dot" style="background: var(--cyan);"></div><div class="pipe-connector"></div></div>
+      <div class="pipe-content"><h5>1. load_context</h5><p>Fetch <code>business_context</code> + <code>business_research</code> + <code>agent_memory</code> from Supabase. Inject into pipeline state.</p></div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-line"><div class="pipe-dot"></div><div class="pipe-connector"></div></div>
+      <div class="pipe-content"><h5>2. analyze_input</h5><p>Claude call: parse user request, extract intent, validate against context. Returns structured output.</p></div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-line"><div class="pipe-dot"></div><div class="pipe-connector"></div></div>
+      <div class="pipe-content"><h5>3. generate_strategy</h5><p>Claude call: create strategy or outline based on analysis + research data. Tool-specific (ad angles, email flow, LP structure, etc.).</p></div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-line"><div class="pipe-dot"></div><div class="pipe-connector"></div></div>
+      <div class="pipe-content"><h5>4. produce_output</h5><p>Claude + optional image gen: create the actual content &mdash; copy, images, PDFs, calendar entries.</p></div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-line"><div class="pipe-dot" style="background: var(--green);"></div></div>
+      <div class="pipe-content"><h5>5. save_and_notify</h5><p>Save to tool-specific table. Upload assets to Supabase Storage. Create notification. Stream results via SSE.</p></div>
+    </div>
+  </div>
+
+  <h3>Backend File Structure</h3>
+  <div class="prompt-box">backend/
+├── app/
+│   ├── main.py                      # FastAPI app + router registration
+│   ├── config.py                    # Settings (env vars)
+│   ├── core/
+│   │   ├── auth.py                  # JWT verification (JWKS + HS256)
+│   │   ├── retry.py                 # retry_external, retry_fal decorators
+│   │   └── exceptions.py            # Custom error classes
+│   ├── routers/
+│   │   ├── generate.py              # POST /api/generate (ads)
+│   │   ├── tweak.py                 # POST /api/tweak (ads)
+│   │   ├── notifications.py         # GET/POST /api/notifications/*
+│   │   ├── billing.py               # Stripe checkout, webhooks, portal
+│   │   ├── admin.py                 # /api/admin/* (admin-only)
+│   │   ├── health.py                # GET /api/health
+│   │   ├── email.py                 # (future) /api/email/*
+│   │   └── landing.py               # (future) /api/lp/*
+│   ├── agent/
+│   │   ├── generation_graph.py      # Ad creative LangGraph pipeline
+│   │   ├── tweak_graph.py           # Tweak LangGraph pipeline
+│   │   ├── research_graph.py        # (future) Deep research pipeline
+│   │   └── email_graph.py           # (future) Email writer pipeline
+│   └── services/
+│       ├── supabase_service.py      # All Supabase CRUD operations
+│       └── pipeline.py              # Orchestrator: run pipeline + notifications
+└── requirements.txt</div>
+</div>
+
+<!-- ========== 06 ONBOARDING ========== -->
+<div class="container page-break" id="s6">
+  <h2><span class="num">06.</span> Onboarding &amp; Business Context</h2>
+  <p>The onboarding wizard captures all business data once. Every tool reads from this single source, so users never re-type the same information.</p>
+
+  <h3>Wizard Steps</h3>
+  <div class="flow">
+    <div class="flow-step"><div class="flow-num">1</div><h5>Sign Up</h5><p>Email or Google OAuth</p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">2</div><h5>Business Basics</h5><p>Name, industry, website</p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">3</div><h5>Products</h5><p>Core offerings, pricing</p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">4</div><h5>Audience</h5><p>Target persona, pain points</p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">5</div><h5>Brand</h5><p>Colors, logo, voice, tone</p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">6</div><h5>Competitors</h5><p>Names + URLs (auto-scraped)</p></div>
+  </div>
+
+  <h3><code>business_context</code> Data Model</h3>
+  <table>
+    <tr><th>Column</th><th>Type</th><th>Description</th><th>Used By</th></tr>
+    <tr><td><code>id</code></td><td>UUID PK</td><td>Primary key</td><td>-</td></tr>
+    <tr><td><code>user_id</code></td><td>UUID FK</td><td>References profiles.id</td><td>-</td></tr>
+    <tr><td><code>business_name</code></td><td>TEXT</td><td>Company / brand name</td><td>All tools</td></tr>
+    <tr><td><code>industry</code></td><td>TEXT</td><td>Industry niche</td><td>All tools, research</td></tr>
+    <tr><td><code>website_url</code></td><td>TEXT</td><td>Primary website</td><td>Research, LP analyzer</td></tr>
+    <tr><td><code>target_audience</code></td><td>TEXT</td><td>Detailed persona description</td><td>All tools</td></tr>
+    <tr><td><code>brand_voice</code></td><td>TEXT</td><td>Tone description + examples</td><td>All copy generation</td></tr>
+    <tr><td><code>products</code></td><td>JSONB</td><td>Array of products/services</td><td>Ads, emails, lead magnets</td></tr>
+    <tr><td><code>competitors</code></td><td>JSONB</td><td>Array of {name, url}</td><td>Research pipeline</td></tr>
+    <tr><td><code>brand_colors</code></td><td>TEXT[]</td><td>Hex codes</td><td>Image gen, landing pages</td></tr>
+    <tr><td><code>logo_url</code></td><td>TEXT</td><td>Supabase Storage URL</td><td>Image gen, PDFs</td></tr>
+    <tr><td><code>location</code></td><td>TEXT</td><td>Local / national / international</td><td>Ads targeting, research</td></tr>
+    <tr><td><code>knowledge_uploads</code></td><td>JSONB</td><td>Custom doc references</td><td>Research, all tools</td></tr>
+  </table>
+
+  <div class="callout callout-orange"><p><strong>Pre-fill logic:</strong> When any tool page loads, the frontend calls <code>GET /api/business-context</code> and populates form fields. Users can override per-project, but defaults are always there.</p></div>
+</div>
+
+<!-- ========== 07 DEEP RESEARCH ========== -->
+<div class="container page-break" id="s7">
+  <h2><span class="num">07.</span> Deep Research Engine</h2>
+  <p>Automated research pipeline using Perplexity API + Claude. Runs automatically after onboarding, can be refreshed manually, or on a weekly schedule. Output is stored as structured JSONB in <code>business_research</code> and fed into every tool.</p>
+
+  <h3>Research Pipeline (LangGraph)</h3>
+  <div class="pipeline">
+    <div class="pipe-step">
+      <div class="pipe-line"><div class="pipe-dot" style="background: var(--cyan);"></div><div class="pipe-connector"></div></div>
+      <div class="pipe-content">
+        <h5>Node 1: scrape_website</h5>
+        <p>HTTP fetch the user's website &rarr; extract messaging, offerings, tone, value props using Claude. Fallback: Perplexity <code>site:{url}</code> query.</p>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-line"><div class="pipe-dot"></div><div class="pipe-connector"></div></div>
+      <div class="pipe-content">
+        <h5>Node 2: research_competitors (iterative, 2-3 rounds)</h5>
+        <p>For each competitor URL: Perplexity queries &rarr; scrape &rarr; extract positioning, pricing, ad angles, content strategy. 3-5 focused queries per competitor.</p>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-line"><div class="pipe-dot"></div><div class="pipe-connector"></div></div>
+      <div class="pipe-content">
+        <h5>Node 3: analyze_market</h5>
+        <p>Perplexity: industry trends 2026, customer pain points, best-performing marketing angles, seasonal patterns. 3-5 queries, deduplicated.</p>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-line"><div class="pipe-dot"></div><div class="pipe-connector"></div></div>
+      <div class="pipe-content">
+        <h5>Node 4: synthesize (Claude)</h5>
+        <p>Combine all raw data into structured profile: market positioning, competitor SWOT matrix, audience insights, recommended content angles, messaging gaps.</p>
+      </div>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-line"><div class="pipe-dot" style="background: var(--green);"></div></div>
+      <div class="pipe-content">
+        <h5>Node 5: save_research</h5>
+        <p><code>UPSERT business_research</code> with structured JSONB. Notify user "Research complete". Available to all tools immediately.</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>Research Output Structure (JSONB)</h3>
+  <div class="prompt-box">{
+  "market_positioning": "...",
+  "competitor_analysis": [
+    { "name": "...", "url": "...", "strengths": [...], "weaknesses": [...], "ad_angles": [...] }
+  ],
+  "audience_insights": {
+    "pain_points": [...],
+    "buying_triggers": [...],
+    "objections": [...]
+  },
+  "recommended_angles": [...],
+  "content_gaps": [...],
+  "seasonal_opportunities": [...],
+  "sources": [{ "url": "...", "title": "...", "date": "..." }]
+}</div>
+
+  <h3>How Tools Consume Research (Concrete Example)</h3>
+  <p>Every tool reads from <code>business_research</code> and injects relevant fields into the Claude prompt. Here's exactly what happens when the <strong>Ad Creator</strong> runs:</p>
+  <div class="card-grid">
+    <div class="card hl">
+      <h4>Ad Creator reads:</h4>
+      <ul style="margin-top: 4px; font-size: 12px;">
+        <li><code>competitor_analysis[*].ad_angles</code> &mdash; "Competitor X uses urgency-based CTAs, Competitor Y focuses on social proof" &rarr; Claude avoids the same angles, finds gaps</li>
+        <li><code>audience_insights.pain_points</code> &mdash; "Customers struggle with X, Y, Z" &rarr; Claude writes copy that directly addresses these</li>
+        <li><code>recommended_angles</code> &mdash; pre-computed suggestions &rarr; used as starting point for strategy node</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Email Writer reads:</h4>
+      <ul style="margin-top: 4px; font-size: 12px;">
+        <li><code>audience_insights.buying_triggers</code> &mdash; timing-specific triggers for email sequences</li>
+        <li><code>seasonal_opportunities</code> &mdash; "Back-to-school in August" &rarr; suggest time-relevant campaigns</li>
+        <li><code>content_gaps</code> &mdash; topics competitors aren't covering &rarr; unique email angles</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout"><p><strong>Key insight:</strong> Research is not just stored &mdash; it's actively injected into every Claude prompt as system context. This means every tool generates smarter output without the user doing any extra work.</p></div>
+</div>
+
+<!-- ========== 08 DASHBOARD & TOOL SWITCHING ========== -->
+<div class="container page-break" id="s8">
+  <h2><span class="num">08.</span> AI Hub Dashboard &amp; Tool Switching</h2>
+  <p>The dashboard is the home screen after login. Each tool has its own workspace (dashboard, create page, results). Users switch between tools via the sidebar navigation.</p>
+
+  <h3>How Tool Switching Works</h3>
+  <div class="card-grid">
+    <div class="card hl"><h4>Sidebar Navigation</h4><p>Left sidebar lists all available tools. Click a tool &rarr; navigates to <code>/tools/{name}</code>. Each tool has its own project list, create page, and results view. Active tool is highlighted.</p></div>
+    <div class="card hl"><h4>Per-Tool Workspaces</h4><p>Each tool is a separate Next.js route group: <code>/tools/ads/*</code>, <code>/tools/email/*</code>, etc. They share the same shell (sidebar, header, notifications) but have independent state and UI.</p></div>
+    <div class="card"><h4>Hub Dashboard (/dashboard)</h4><p>The main landing page shows: tool grid with status badges, research status bar, recent activity feed across all tools, credits remaining, and quick-start buttons.</p></div>
+    <div class="card"><h4>Shared Components</h4><p>All tools reuse: ProgressBar (SSE), FileUploader, ChatInterface, VersionHistory, ResultCards, ModelSelector. Only the tool-specific form and results component differ.</p></div>
+  </div>
+
+  <h3>Dashboard Wireframe</h3>
+  <div class="arch" style="font-size: 12px; line-height: 1.6;">
+    <div style="display: flex; gap: 16px;">
+      <!-- Sidebar -->
+      <div style="width: 160px; border: 1px solid #334155; border-radius: 8px; padding: 12px; flex-shrink: 0;">
+        <div style="color: #a5b4fc; font-weight: 700; margin-bottom: 12px; font-size: 14px;">AI Made Easy</div>
+        <div style="color: #6ee7b7; font-size: 11px; margin-bottom: 5px;">&#9632; Dashboard</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 3px;">&#9633; Ad Creator</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 3px;">&#9633; Email Writer</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 3px;">&#9633; LP Writer</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 3px;">&#9633; Lead Magnets</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 3px;">&#9633; Calendar</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 10px;">&#9633; Research</div>
+        <div style="border-top: 1px solid #334155; padding-top: 8px; font-size: 11px;">
+          <div style="color: #fbbf24;">&#128276; Notifications</div>
+          <div style="color: #94a3b8; margin-top: 5px;">Credits: 42 / 100</div>
+          <div style="color: #94a3b8;">&#9881; Settings</div>
+          <div style="color: #94a3b8;">&#128100; Profile</div>
+        </div>
+      </div>
+      <!-- Main -->
+      <div style="flex: 1;">
+        <div style="color: #e2e8f0; font-weight: 700; margin-bottom: 12px; font-size: 15px;">Welcome back, {name}!</div>
+        <!-- Research Status -->
+        <div style="border: 1px solid rgba(6,182,212,0.4); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; background: rgba(6,182,212,0.1);">
+          <div style="color: #67e8f9; font-size: 11px;">&#128300; RESEARCH STATUS: <span style="color: #6ee7b7;">Up to date</span> (last run 2 days ago) &nbsp; <span style="color: #a5b4fc; cursor: pointer;">[Refresh]</span></div>
+        </div>
+        <!-- Tool Grid -->
+        <div style="color: #6ee7b7; font-size: 11px; font-weight: 700; margin-bottom: 8px;">YOUR TOOLS</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+          <div style="border: 1px solid #334155; border-radius: 6px; padding: 10px; text-align: center;"><div style="font-size: 18px;">&#127912;</div><div style="color: #e2e8f0; font-size: 11px; font-weight: 600;">Ad Creator</div><div style="color:#6ee7b7;font-size:10px;">Active &middot; 12 projects</div></div>
+          <div style="border: 1px solid #334155; border-radius: 6px; padding: 10px; text-align: center;"><div style="font-size: 18px;">&#9993;</div><div style="color: #e2e8f0; font-size: 11px; font-weight: 600;">Email Writer</div><div style="color:#94a3b8;font-size:10px;">Coming Soon</div></div>
+          <div style="border: 1px solid #334155; border-radius: 6px; padding: 10px; text-align: center;"><div style="font-size: 18px;">&#128196;</div><div style="color: #e2e8f0; font-size: 11px; font-weight: 600;">LP Writer</div><div style="color:#94a3b8;font-size:10px;">Coming Soon</div></div>
+          <div style="border: 1px solid #334155; border-radius: 6px; padding: 10px; text-align: center;"><div style="font-size: 18px;">&#128161;</div><div style="color: #e2e8f0; font-size: 11px; font-weight: 600;">Lead Magnets</div><div style="color:#94a3b8;font-size:10px;">Coming Soon</div></div>
+          <div style="border: 1px solid #334155; border-radius: 6px; padding: 10px; text-align: center;"><div style="font-size: 18px;">&#128197;</div><div style="color: #e2e8f0; font-size: 11px; font-weight: 600;">Calendar</div><div style="color:#94a3b8;font-size:10px;">Coming Soon</div></div>
+          <div style="border: 1px solid #334155; border-radius: 6px; padding: 10px; text-align: center; opacity: 0.4;"><div style="font-size: 18px;">&#128640;</div><div style="color: #e2e8f0; font-size: 11px; font-weight: 600;">More Tools</div></div>
+        </div>
+        <!-- Recent -->
+        <div style="color: #fbbf24; font-size: 11px; font-weight: 700; margin-bottom: 6px;">RECENT ACTIVITY</div>
+        <div style="color: #94a3b8; font-size: 11px; line-height: 1.8;">&#8226; 3 ad creatives generated &mdash; Sunrise Bakery (2h ago)<br>&#8226; Research refreshed &mdash; market trends updated (3 days ago)</div>
+      </div>
+    </div>
+  </div>
+  <p class="mermaid-caption">Fig 8.1 &mdash; Dashboard wireframe. Sidebar navigation shows all tools. Main area shows tool grid, research status, and activity feed.</p>
+
+  <h3>Inside a Tool Workspace (Ad Creator Example)</h3>
+  <p>When you click into a tool, the sidebar stays the same but the main content switches to that tool's project list, create flow, and results. Here's what the Ad Creator workspace looks like:</p>
+  <div class="arch" style="font-size: 12px; line-height: 1.6;">
+    <div style="display: flex; gap: 16px;">
+      <!-- Same sidebar, Ad Creator highlighted -->
+      <div style="width: 160px; border: 1px solid #334155; border-radius: 8px; padding: 12px; flex-shrink: 0;">
+        <div style="color: #a5b4fc; font-weight: 700; margin-bottom: 12px; font-size: 14px;">AI Made Easy</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 3px;">&#9633; Dashboard</div>
+        <div style="color: #6ee7b7; font-size: 11px; margin-bottom: 3px; padding: 3px 6px; background: rgba(110,231,183,0.1); border-radius: 4px;">&#9632; Ad Creator</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 3px;">&#9633; Email Writer</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 3px;">&#9633; LP Writer</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 3px;">&#9633; Lead Magnets</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 3px;">&#9633; Calendar</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 10px;">&#9633; Research</div>
+        <div style="border-top: 1px solid #334155; padding-top: 8px; font-size: 11px;">
+          <div style="color: #94a3b8;">Credits: 42 / 100</div>
+        </div>
+      </div>
+      <!-- Tool workspace content -->
+      <div style="flex: 1;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+          <div style="color: #e2e8f0; font-weight: 700; font-size: 15px;">Ad Creator &mdash; Your Projects</div>
+          <div style="background: #6366f1; color: #fff; padding: 6px 14px; border-radius: 6px; font-size: 11px; font-weight: 600;">+ New Project</div>
+        </div>
+        <!-- Project cards -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+          <div style="border: 1px solid #334155; border-radius: 6px; padding: 10px;">
+            <div style="width: 100%; height: 50px; background: linear-gradient(135deg, #4f46e5, #7c3aed); border-radius: 4px; margin-bottom: 6px;"></div>
+            <div style="color: #e2e8f0; font-size: 11px; font-weight: 600;">Sunrise Bakery Promo</div>
+            <div style="color: #94a3b8; font-size: 10px;">3 creatives &middot; 2h ago</div>
+            <div style="color: #6ee7b7; font-size: 9px; margin-top: 3px;">Complete</div>
+          </div>
+          <div style="border: 1px solid #334155; border-radius: 6px; padding: 10px;">
+            <div style="width: 100%; height: 50px; background: linear-gradient(135deg, #0891b2, #06b6d4); border-radius: 4px; margin-bottom: 6px;"></div>
+            <div style="color: #e2e8f0; font-size: 11px; font-weight: 600;">Summer Sale Campaign</div>
+            <div style="color: #94a3b8; font-size: 10px;">6 creatives &middot; 1 day ago</div>
+            <div style="color: #6ee7b7; font-size: 9px; margin-top: 3px;">Complete</div>
+          </div>
+          <div style="border: 1px dashed #334155; border-radius: 6px; padding: 10px; display: flex; align-items: center; justify-content: center;">
+            <div style="color: #94a3b8; font-size: 11px; text-align: center;">+ Create<br>New Ads</div>
+          </div>
+        </div>
+        <!-- Quick stats -->
+        <div style="display: flex; gap: 12px; color: #94a3b8; font-size: 10px;">
+          <span>Total projects: 8</span>
+          <span>&middot;</span>
+          <span>Total creatives: 24</span>
+          <span>&middot;</span>
+          <span>Credits used: 40</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="mermaid-caption">Fig 8.2 &mdash; Inside a tool workspace. Same sidebar, but main content shows that tool's project list, create button, and stats. Every tool follows this pattern.</p>
+</div>
+
+<!-- ========== 09 DATABASE SCHEMA ========== -->
+<div class="container page-break" id="s9">
+  <h2><span class="num">09.</span> Database Schema</h2>
+  <p>Tables split into <strong>platform-level</strong> (shared by all tools) and <strong>tool-specific</strong> (scoped per module). All tables use UUID primary keys and TIMESTAMPTZ for dates.</p>
+
+  <h3>Platform Tables (Shared)</h3>
+  <div class="schema">
+    <div class="schema-table primary">
+      <div class="schema-header primary">profiles</div>
+      <div class="schema-col"><span class="name">id</span> <span><span class="pk">PK</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">email</span> <span class="type">TEXT NOT NULL</span></div>
+      <div class="schema-col"><span class="name">name</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">avatar_url</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">role</span> <span class="type">TEXT DEFAULT 'user' (user | admin)</span></div>
+      <div class="schema-col"><span class="name">plan</span> <span class="type">TEXT DEFAULT 'free'</span></div>
+      <div class="schema-col"><span class="name">credits_remaining</span> <span class="type">INT DEFAULT 50</span></div>
+      <div class="schema-col"><span class="name">created_at</span> <span class="type">TIMESTAMPTZ</span></div>
+    </div>
+    <div class="schema-table primary">
+      <div class="schema-header primary">business_context</div>
+      <div class="schema-col"><span class="name">id</span> <span><span class="pk">PK</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">user_id</span> <span><span class="fk">FK &rarr; profiles</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">business_name</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">industry, website_url</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">target_audience, brand_voice</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">products, competitors</span> <span class="type">JSONB</span></div>
+      <div class="schema-col"><span class="name">brand_colors</span> <span class="type">TEXT[]</span></div>
+      <div class="schema-col"><span class="name">logo_url, location</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">knowledge_uploads</span> <span class="type">JSONB</span></div>
+    </div>
+    <div class="schema-table primary">
+      <div class="schema-header primary">business_research</div>
+      <div class="schema-col"><span class="name">id</span> <span><span class="pk">PK</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">user_id</span> <span><span class="fk">FK &rarr; profiles</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">research_type</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">content</span> <span class="type">JSONB</span></div>
+      <div class="schema-col"><span class="name">sources</span> <span class="type">JSONB</span></div>
+      <div class="schema-col"><span class="name">last_updated</span> <span class="type">TIMESTAMPTZ</span></div>
+    </div>
+    <div class="schema-table primary">
+      <div class="schema-header primary">notifications</div>
+      <div class="schema-col"><span class="name">id</span> <span><span class="pk">PK</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">user_id</span> <span><span class="fk">FK &rarr; profiles</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">project_id</span> <span class="type">UUID</span></div>
+      <div class="schema-col"><span class="name">type</span> <span class="type">TEXT NOT NULL</span></div>
+      <div class="schema-col"><span class="name">title, message</span> <span class="type">TEXT NOT NULL</span></div>
+      <div class="schema-col"><span class="name">read</span> <span class="type">BOOLEAN DEFAULT FALSE</span></div>
+      <div class="schema-col"><span class="name">created_at</span> <span class="type">TIMESTAMPTZ</span></div>
+    </div>
+  </div>
+
+  <h3>Ad Creative Tables (Built)</h3>
+  <div class="schema">
+    <div class="schema-table green">
+      <div class="schema-header green">projects</div>
+      <div class="schema-col"><span class="name">id</span> <span><span class="pk">PK</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">user_id</span> <span><span class="fk">FK &rarr; profiles</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">business_name</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">campaign_goal, target_audience</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">industry</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">brand_colors</span> <span class="type">TEXT[]</span></div>
+      <div class="schema-col"><span class="name">logo_url, photos, reference_ads</span> <span class="type">TEXT / TEXT[]</span></div>
+      <div class="schema-col"><span class="name">status</span> <span class="type">TEXT</span></div>
+    </div>
+    <div class="schema-table green">
+      <div class="schema-header green">generations</div>
+      <div class="schema-col"><span class="name">id</span> <span><span class="pk">PK</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">project_id</span> <span><span class="fk">FK &rarr; projects</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">model_used</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">prompt_used</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">ad_copy</span> <span class="type">JSONB</span></div>
+      <div class="schema-col"><span class="name">image_url</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">is_favorite</span> <span class="type">BOOLEAN</span></div>
+    </div>
+    <div class="schema-table green">
+      <div class="schema-header green">chat_messages</div>
+      <div class="schema-col"><span class="name">id</span> <span><span class="pk">PK</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">project_id</span> <span><span class="fk">FK &rarr; projects</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">generation_id</span> <span><span class="fk">FK &rarr; generations</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">role</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">content</span> <span class="type">TEXT</span></div>
+    </div>
+    <div class="schema-table green">
+      <div class="schema-header green">agent_memory</div>
+      <div class="schema-col"><span class="name">id</span> <span><span class="pk">PK</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">project_id</span> <span><span class="fk">FK &rarr; projects</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">category</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">content</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">confidence</span> <span class="type">FLOAT</span></div>
+    </div>
+  </div>
+
+  <h3>Future Tool Tables (same pattern)</h3>
+  <table>
+    <tr><th>Table</th><th>Description</th><th>Key Columns</th></tr>
+    <tr><td><code>email_projects</code></td><td>Email campaign configs</td><td>user_id FK, campaign_type, sequence_length, status</td></tr>
+    <tr><td><code>email_drafts</code></td><td>Individual emails</td><td>email_project_id FK, subject, body_html, position</td></tr>
+    <tr><td><code>landing_pages</code></td><td>LP copy + analysis</td><td>user_id FK, sections JSONB, analysis_score, source_url</td></tr>
+    <tr><td><code>lead_magnets</code></td><td>Lead magnet content</td><td>user_id FK, format, chapters JSONB, pdf_url</td></tr>
+    <tr><td><code>calendar_plans</code></td><td>Marketing calendars</td><td>user_id FK, period, entries JSONB, channels</td></tr>
+  </table>
+
+  <h3>Billing &amp; Admin Tables</h3>
+  <div class="schema">
+    <div class="schema-table cyan">
+      <div class="schema-header cyan">subscriptions</div>
+      <div class="schema-col"><span class="name">id</span> <span><span class="pk">PK</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">user_id</span> <span><span class="fk">FK &rarr; profiles</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">stripe_customer_id</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">stripe_subscription_id</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">plan</span> <span class="type">TEXT (free | starter | pro | agency)</span></div>
+      <div class="schema-col"><span class="name">status</span> <span class="type">TEXT (active | past_due | canceled)</span></div>
+      <div class="schema-col"><span class="name">current_period_start / end</span> <span class="type">TIMESTAMPTZ</span></div>
+      <div class="schema-col"><span class="name">cancel_at_period_end</span> <span class="type">BOOLEAN</span></div>
+    </div>
+    <div class="schema-table cyan">
+      <div class="schema-header cyan">credit_ledger</div>
+      <div class="schema-col"><span class="name">id</span> <span><span class="pk">PK</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">user_id</span> <span><span class="fk">FK &rarr; profiles</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">amount</span> <span class="type">INT (+ credit, - debit)</span></div>
+      <div class="schema-col"><span class="name">balance_after</span> <span class="type">INT</span></div>
+      <div class="schema-col"><span class="name">reason</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">tool</span> <span class="type">TEXT (ads | email | lp | lead | calendar)</span></div>
+      <div class="schema-col"><span class="name">reference_id</span> <span class="type">UUID</span></div>
+    </div>
+    <div class="schema-table cyan">
+      <div class="schema-header cyan">usage_events</div>
+      <div class="schema-col"><span class="name">id</span> <span><span class="pk">PK</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">user_id</span> <span><span class="fk">FK &rarr; profiles</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">tool, action</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">credits_used</span> <span class="type">INT</span></div>
+      <div class="schema-col"><span class="name">api_cost_usd</span> <span class="type">DECIMAL(10,6)</span></div>
+      <div class="schema-col"><span class="name">model_used</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">duration_ms</span> <span class="type">INT</span></div>
+      <div class="schema-col"><span class="name">success</span> <span class="type">BOOLEAN</span></div>
+    </div>
+    <div class="schema-table cyan">
+      <div class="schema-header cyan">invoices</div>
+      <div class="schema-col"><span class="name">id</span> <span><span class="pk">PK</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">user_id</span> <span><span class="fk">FK &rarr; profiles</span> <span class="type">UUID</span></span></div>
+      <div class="schema-col"><span class="name">stripe_invoice_id</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">amount_cents</span> <span class="type">INT</span></div>
+      <div class="schema-col"><span class="name">currency</span> <span class="type">TEXT DEFAULT 'usd'</span></div>
+      <div class="schema-col"><span class="name">status</span> <span class="type">TEXT (paid | open | void)</span></div>
+      <div class="schema-col"><span class="name">pdf_url</span> <span class="type">TEXT</span></div>
+      <div class="schema-col"><span class="name">period_start / period_end</span> <span class="type">TIMESTAMPTZ</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 10 BILLING ========== -->
+<div class="container page-break" id="s10">
+  <h2><span class="num">10.</span> Billing &amp; Credits System</h2>
+  <p>AME uses a <strong>credit-based billing model</strong> powered by Stripe. Users pick a plan (which includes monthly credits) and each tool action deducts credits. This gives predictable pricing for users and clear cost tracking for the business.</p>
+
+  <h3>Pricing Plans</h3>
+  <table>
+    <tr><th>Plan</th><th>Price</th><th>Monthly Credits</th><th>Tools Access</th><th>Target User</th></tr>
+    <tr><td><span class="tag tag-gray">Free</span></td><td>$0</td><td>10 credits</td><td>Tier 1 only (Digital Minions)</td><td>Trial / exploration</td></tr>
+    <tr><td><span class="tag tag-blue">Starter</span></td><td>$29/mo</td><td>100 credits</td><td>All Tier 1 + Ad Creator</td><td>Solo business owner</td></tr>
+    <tr><td><span class="tag tag-purple">Pro</span></td><td>$79/mo</td><td>500 credits</td><td>All tools (Tier 1 + Tier 2)</td><td>Growing business</td></tr>
+    <tr><td><span class="tag tag-orange">Agency</span></td><td>$199/mo</td><td>2,000 credits</td><td>All tools + priority queue + API</td><td>Agencies / power users</td></tr>
+  </table>
+
+  <h3>Credit Costs per Action</h3>
+  <table>
+    <tr><th>Action</th><th>Credits</th><th>~API Cost</th><th>Notes</th></tr>
+    <tr><td>Generate 3 ad creatives</td><td>5</td><td>~$0.15</td><td>Claude (copy) + fal.ai (3 images)</td></tr>
+    <tr><td>Tweak an ad (chat)</td><td>2</td><td>~$0.08</td><td>Claude + GPT Image or fal.ai</td></tr>
+    <tr><td>Generate More (3 variations)</td><td>4</td><td>~$0.12</td><td>Reuses strategy, only copy + images</td></tr>
+    <tr><td>Write email campaign (5 emails)</td><td>5</td><td>~$0.10</td><td>Claude multi-step pipeline</td></tr>
+    <tr><td>LP copy generation</td><td>3</td><td>~$0.06</td><td>Claude single-step</td></tr>
+    <tr><td>LP analysis</td><td>2</td><td>~$0.04</td><td>Claude scrape + analyze</td></tr>
+    <tr><td>Lead magnet ideation</td><td>1</td><td>~$0.02</td><td>Claude single prompt</td></tr>
+    <tr><td>Lead magnet PDF (full)</td><td>8</td><td>~$0.20</td><td>Claude multi-chapter + PDF gen</td></tr>
+    <tr><td>Marketing calendar (30 days)</td><td>4</td><td>~$0.08</td><td>Claude strategy + entries</td></tr>
+    <tr><td>Deep research (full run)</td><td>10</td><td>~$0.30</td><td>Perplexity (5-8 queries) + Claude</td></tr>
+  </table>
+
+  <h3>Stripe Integration Flow</h3>
+  <div class="flow">
+    <div class="flow-step"><div class="flow-num">1</div><h5>Pick Plan</h5><p>Pricing page in app</p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">2</div><h5>Stripe Checkout</h5><p>Redirect to hosted payment</p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">3</div><h5>Webhook</h5><p><code>checkout.session.completed</code></p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">4</div><h5>Provision</h5><p>Create subscription + credit entry</p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">5</div><h5>Monthly</h5><p>Stripe renews &rarr; refill credits</p></div>
+  </div>
+
+  <h3>Technical Implementation</h3>
+  <div class="card-grid">
+    <div class="card"><h4>Backend Endpoints</h4><p><code>POST /api/billing/checkout</code> &mdash; create Stripe session<br><code>POST /api/billing/webhook</code> &mdash; handle Stripe events<br><code>GET /api/billing/subscription</code> &mdash; current plan + credits<br><code>POST /api/billing/portal</code> &mdash; customer portal URL</p></div>
+    <div class="card"><h4>Credit Deduction</h4><p>Every pipeline calls <code>deduct_credits(user_id, amount, tool, ref_id)</code> before running. Insufficient credits &rarr; 402 Payment Required. Atomic: deduct + log in one transaction.</p></div>
+    <div class="card"><h4>Webhook Events</h4><p><code>checkout.session.completed</code> &rarr; create subscription<br><code>invoice.paid</code> &rarr; refill monthly credits<br><code>customer.subscription.updated</code> &rarr; plan change<br><code>customer.subscription.deleted</code> &rarr; downgrade to free</p></div>
+    <div class="card"><h4>Frontend</h4><p>Credits meter in sidebar (always visible). Pricing page at <code>/pricing</code>. Billing settings at <code>/settings/billing</code> with Stripe Customer Portal for managing cards and invoices.</p></div>
+  </div>
+</div>
+
+<!-- ========== 11 ADMIN DASHBOARD ========== -->
+<div class="container page-break" id="s11">
+  <h2><span class="num">11.</span> Admin Dashboard</h2>
+  <p>Internal admin panel for the platform owner (Walt) to monitor users, revenue, API costs, and system health. Lives at <code>/admin</code>, protected by admin role check. Not customer-facing.</p>
+
+  <h3>Admin Dashboard Wireframe</h3>
+  <div class="arch" style="font-size: 12px; line-height: 1.6;">
+    <div style="display: flex; gap: 16px;">
+      <div style="width: 160px; border: 1px solid #334155; border-radius: 8px; padding: 12px; flex-shrink: 0;">
+        <div style="color: #f87171; font-weight: 700; margin-bottom: 12px; font-size: 13px;">&#128274; ADMIN</div>
+        <div style="color: #6ee7b7; font-size: 11px; margin-bottom: 5px;">&#9632; Overview</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 3px;">&#9633; Users</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 3px;">&#9633; Revenue</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 3px;">&#9633; Usage Analytics</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 3px;">&#9633; API Costs</div>
+        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 3px;">&#9633; System Health</div>
+        <div style="border-top: 1px solid #334155; padding-top: 8px; font-size: 11px; color: #94a3b8;">&larr; Back to App</div>
+      </div>
+      <div style="flex: 1;">
+        <div style="color: #e2e8f0; font-weight: 700; margin-bottom: 14px; font-size: 15px;">Admin Overview</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+          <div style="border: 1px solid #334155; border-radius: 6px; padding: 10px; text-align: center;">
+            <div style="color: #94a3b8; font-size: 10px; text-transform: uppercase;">Total Users</div>
+            <div style="color: #e2e8f0; font-size: 20px; font-weight: 700;">1,247</div>
+            <div style="color: #6ee7b7; font-size: 10px;">+23 this week</div>
+          </div>
+          <div style="border: 1px solid #334155; border-radius: 6px; padding: 10px; text-align: center;">
+            <div style="color: #94a3b8; font-size: 10px; text-transform: uppercase;">MRR</div>
+            <div style="color: #e2e8f0; font-size: 20px; font-weight: 700;">$8,430</div>
+            <div style="color: #6ee7b7; font-size: 10px;">+12% vs last month</div>
+          </div>
+          <div style="border: 1px solid #334155; border-radius: 6px; padding: 10px; text-align: center;">
+            <div style="color: #94a3b8; font-size: 10px; text-transform: uppercase;">API Cost (MTD)</div>
+            <div style="color: #e2e8f0; font-size: 20px; font-weight: 700;">$342</div>
+            <div style="color: #fbbf24; font-size: 10px;">margin: 96.0%</div>
+          </div>
+          <div style="border: 1px solid #334155; border-radius: 6px; padding: 10px; text-align: center;">
+            <div style="color: #94a3b8; font-size: 10px; text-transform: uppercase;">Generations Today</div>
+            <div style="color: #e2e8f0; font-size: 20px; font-weight: 700;">89</div>
+            <div style="color: #94a3b8; font-size: 10px;">73 ads, 12 email, 4 LP</div>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div style="border: 1px solid #334155; border-radius: 6px; padding: 12px;">
+            <div style="color: #94a3b8; font-size: 10px; text-transform: uppercase; margin-bottom: 8px;">Revenue Trend (30 days)</div>
+            <div style="height: 60px; display: flex; align-items: flex-end; gap: 3px;">
+              <div style="width: 10%; height: 30%; background: var(--primary-light); border-radius: 2px 2px 0 0;"></div>
+              <div style="width: 10%; height: 45%; background: var(--primary-light); border-radius: 2px 2px 0 0;"></div>
+              <div style="width: 10%; height: 55%; background: var(--primary-light); border-radius: 2px 2px 0 0;"></div>
+              <div style="width: 10%; height: 50%; background: var(--primary-light); border-radius: 2px 2px 0 0;"></div>
+              <div style="width: 10%; height: 70%; background: var(--primary-light); border-radius: 2px 2px 0 0;"></div>
+              <div style="width: 10%; height: 65%; background: var(--primary-light); border-radius: 2px 2px 0 0;"></div>
+              <div style="width: 10%; height: 80%; background: var(--primary-light); border-radius: 2px 2px 0 0;"></div>
+              <div style="width: 10%; height: 90%; background: #6366f1; border-radius: 2px 2px 0 0;"></div>
+            </div>
+          </div>
+          <div style="border: 1px solid #334155; border-radius: 6px; padding: 12px;">
+            <div style="color: #94a3b8; font-size: 10px; text-transform: uppercase; margin-bottom: 8px;">Tool Usage Breakdown</div>
+            <div style="font-size: 11px; color: #e2e8f0;">
+              <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 5px;"><div style="width: 70%; height: 10px; background: #ec4899; border-radius: 4px;"></div> Ads 68%</div>
+              <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 5px;"><div style="width: 40%; height: 10px; background: #3b82f6; border-radius: 4px;"></div> Email 18%</div>
+              <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 5px;"><div style="width: 20%; height: 10px; background: #10b981; border-radius: 4px;"></div> LP 8%</div>
+              <div style="display: flex; align-items: center; gap: 6px;"><div style="width: 12%; height: 10px; background: #f59e0b; border-radius: 4px;"></div> Other 6%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Admin Pages</h3>
+  <div class="tool-grid">
+    <div class="tool-card"><h5>&#128202; Overview Dashboard</h5><p>KPI cards (users, MRR, API cost, daily generations). Revenue chart. Tool usage breakdown. Active users graph.</p></div>
+    <div class="tool-card"><h5>&#128101; User Management</h5><p>Searchable user table: name, email, plan, credits, signup date. Actions: view profile, change plan, add credits, suspend.</p></div>
+    <div class="tool-card"><h5>&#128176; Revenue &amp; Billing</h5><p>MRR, ARR, churn rate, ARPU. Plan distribution. Invoice list from Stripe. Failed payment alerts.</p></div>
+    <div class="tool-card"><h5>&#128200; Usage Analytics</h5><p>Generations per tool (daily/weekly/monthly). Most active users. Credit consumption trends. Peak hours.</p></div>
+    <div class="tool-card"><h5>&#128184; API Cost Tracking</h5><p>Cost per provider (Anthropic, fal.ai, OpenAI, Perplexity). Cost per user and per tool. Margin calculation. Spike alerts.</p></div>
+    <div class="tool-card"><h5>&#128994; System Health</h5><p>API response times, error rates, queue depth, SSE connections. External API status. Failed generation log.</p></div>
+  </div>
+
+  <h3>Technical Implementation</h3>
+  <div class="card-grid">
+    <div class="card"><h4>Access Control</h4><p>Admin role in <code>profiles.role</code>. Backend middleware checks role on <code>/api/admin/*</code>. Frontend <code>/admin</code> layout redirects non-admins.</p></div>
+    <div class="card"><h4>Backend Endpoints</h4><p><code>GET /api/admin/stats</code> &mdash; KPIs<br><code>GET /api/admin/users</code> &mdash; paginated list<br><code>GET /api/admin/revenue</code> &mdash; Stripe data<br><code>GET /api/admin/usage</code> &mdash; aggregated events<br><code>GET /api/admin/costs</code> &mdash; API cost breakdown</p></div>
+    <div class="card"><h4>Data Sources</h4><p>KPIs from aggregate queries on <code>profiles</code>, <code>subscriptions</code>, <code>usage_events</code>, <code>credit_ledger</code>. Revenue from Stripe API. Costs from <code>usage_events.api_cost_usd</code>.</p></div>
+    <div class="card"><h4>Frontend Stack</h4><p>Same Next.js app, route group <code>app/(admin)/admin/</code>. Charts via <code>recharts</code> or <code>tremor</code>. Tables via <code>@tanstack/react-table</code>. Auto-refresh every 60s.</p></div>
+  </div>
+</div>
+
+<!-- ========== 12 ERROR HANDLING & RESILIENCE ========== -->
+<div class="container page-break" id="s12">
+  <h2><span class="num">12.</span> Error Handling &amp; Resilience</h2>
+  <p>External AI APIs fail, rate-limit, and timeout. The platform handles every failure gracefully so users never see a broken screen.</p>
+
+  <table>
+    <tr><th>Failure Scenario</th><th>What Happens</th><th>User Experience</th></tr>
+    <tr><td><strong>fal.ai rate limited</strong> (429)</td><td><code>retry_fal</code> retries 5x with exponential backoff: 3s &rarr; 10s &rarr; 30s &rarr; 60s &rarr; 120s</td><td>SSE shows "Generating image... retrying" &mdash; user sees progress, not errors</td></tr>
+    <tr><td><strong>fal.ai total timeout</strong> (&gt; 5 min per image)</td><td>Abort that image, continue with remaining variations</td><td>"2 of 3 creatives generated. 1 failed." + notification</td></tr>
+    <tr><td><strong>Entire generation exceeds 1 hour</strong></td><td>Auto-discard remaining work. Save whatever completed.</td><td>Notification: "Generation timed out. Partial results available."</td></tr>
+    <tr><td><strong>Claude API down</strong></td><td><code>retry_external</code>: 3 retries with 2s &rarr; 4s &rarr; 8s backoff. If still down &rarr; pipeline fails.</td><td>"Generation failed. AI service temporarily unavailable. Please try again."</td></tr>
+    <tr><td><strong>Supabase unreachable</strong></td><td>FastAPI health check returns 503. Frontend shows maintenance banner.</td><td>"Service temporarily unavailable. Your data is safe."</td></tr>
+    <tr><td><strong>User has 0 credits</strong></td><td>Pre-check before pipeline runs. Return 402 immediately.</td><td>Modal: "You're out of credits. Upgrade to continue." Link to pricing.</td></tr>
+    <tr><td><strong>SSE connection drops</strong></td><td>Frontend auto-reconnects. Backend stores progress in DB. Client resumes from last state.</td><td>Brief "Reconnecting..." toast, then progress continues.</td></tr>
+    <tr><td><strong>Stripe webhook fails</strong></td><td>Stripe retries webhooks for up to 3 days. Backend is idempotent &mdash; duplicate events are safe.</td><td>No visible impact. Credits may be delayed by minutes at most.</td></tr>
+  </table>
+
+  <div class="callout"><p><strong>Design principle:</strong> Never show raw errors to users. Every failure path has a friendly message, a notification, and a clear next step (retry, upgrade, or wait).</p></div>
+</div>
+
+<!-- ========== 13 SECURITY & DATA ISOLATION ========== -->
+<div class="container page-break" id="s13">
+  <h2><span class="num">13.</span> Security &amp; Data Isolation</h2>
+  <p>Every user's data is fully isolated. No user can ever see or modify another user's business context, projects, or generated content.</p>
+
+  <h3>Authentication Flow</h3>
+  <div class="flow">
+    <div class="flow-step"><div class="flow-num">1</div><h5>Login</h5><p>Email/password or Google OAuth via Supabase Auth</p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">2</div><h5>JWT Issued</h5><p>Supabase returns signed JWT (ES256 or HS256)</p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">3</div><h5>Bearer Token</h5><p>Frontend sends JWT in Authorization header on every API call</p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">4</div><h5>Verify</h5><p>FastAPI middleware verifies JWT signature + expiry</p></div>
+    <div class="flow-arr">&rarr;</div>
+    <div class="flow-step"><div class="flow-num">5</div><h5>user_id</h5><p>Extract user_id from token. All queries scoped to this user.</p></div>
+  </div>
+
+  <h3>Data Isolation Layers</h3>
+  <table>
+    <tr><th>Layer</th><th>Mechanism</th><th>How It Works</th></tr>
+    <tr><td><strong>Database (Supabase)</strong></td><td>Row-Level Security (RLS)</td><td>Every table has RLS policy: <code>WHERE user_id = auth.uid()</code>. Even if a query is wrong, Postgres itself blocks cross-user access.</td></tr>
+    <tr><td><strong>Backend (FastAPI)</strong></td><td>Middleware <code>user_id</code> injection</td><td>JWT is verified in middleware. <code>user_id</code> is extracted and passed to every service method. No endpoint accepts user_id as a parameter.</td></tr>
+    <tr><td><strong>Storage (Supabase)</strong></td><td>Per-user bucket paths</td><td>Files stored at <code>/{user_id}/{project_id}/image.png</code>. Storage policies restrict access to owner.</td></tr>
+    <tr><td><strong>Admin</strong></td><td>Role check middleware</td><td><code>/api/admin/*</code> routes check <code>profiles.role = 'admin'</code>. Non-admins get 403.</td></tr>
+  </table>
+
+  <h3>API Security</h3>
+  <div class="card-grid">
+    <div class="card"><h4>CORS</h4><p>Strict origin whitelist. Only the Vercel frontend domain is allowed. No wildcard <code>*</code> in production.</p></div>
+    <div class="card"><h4>Rate Limiting</h4><p>Per-IP and per-user rate limits on all endpoints. Generation endpoints: 10 req/min. Auth endpoints: 5 req/min. Prevents abuse and runaway costs.</p></div>
+    <div class="card"><h4>Input Validation</h4><p>FastAPI Pydantic models validate every request body. No raw SQL, no user-controlled queries. All DB access via <code>supabase_service</code> methods.</p></div>
+    <div class="card"><h4>Secrets Management</h4><p>All API keys (Anthropic, fal.ai, OpenAI, Perplexity, Stripe) stored as environment variables. Never committed to code. Rotated on Railway/Cloud Run dashboards.</p></div>
+  </div>
+</div>
+
+<!-- ========== 14 WHAT'S BUILT ========== -->
+<div class="container page-break" id="s14">
+  <h2><span class="num">14.</span> What's Already Built</h2>
+  <p>The <strong>Static Ads Generator</strong> is fully built and deployed. This is the foundation that all other tools build on top of.</p>
+  <div class="two-col">
+    <div>
+      <h3>Backend (FastAPI + LangGraph)</h3>
+      <ul>
+        <li><span class="status-built">Done</span> &mdash; 5-node generation pipeline</li>
+        <li><span class="status-built">Done</span> &mdash; 3-node tweak pipeline (classify &rarr; regen &rarr; save)</li>
+        <li><span class="status-built">Done</span> &mdash; SSE streaming (real-time progress)</li>
+        <li><span class="status-built">Done</span> &mdash; Agent memory (learns brand preferences)</li>
+        <li><span class="status-built">Done</span> &mdash; Notification system (CRUD + API)</li>
+        <li><span class="status-built">Done</span> &mdash; <code>retry_fal</code>: 5 attempts, 3s&rarr;120s backoff</li>
+        <li><span class="status-built">Done</span> &mdash; 1-hour TTL auto-discard for stalled jobs</li>
+        <li><span class="status-built">Done</span> &mdash; JWT auth (JWKS/ES256 + HS256 fallback)</li>
+        <li><span class="status-built">Done</span> &mdash; Nano Banana 2 + GPT Image 1 support</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Frontend (Next.js + Tailwind)</h3>
+      <ul>
+        <li><span class="status-built">Done</span> &mdash; AppShell (sidebar nav, mobile bar)</li>
+        <li><span class="status-built">Done</span> &mdash; Create page (form with uploads)</li>
+        <li><span class="status-built">Done</span> &mdash; Dashboard (project grid + delete)</li>
+        <li><span class="status-built">Done</span> &mdash; Project view + generation cards</li>
+        <li><span class="status-built">Done</span> &mdash; Chat tweak UI + version history</li>
+        <li><span class="status-built">Done</span> &mdash; NotificationBell (30s polling)</li>
+        <li><span class="status-built">Done</span> &mdash; Generate More dialog (model selector)</li>
+        <li><span class="status-built">Done</span> &mdash; Auth flow (login, signup, Google OAuth)</li>
+        <li><span class="status-built">Done</span> &mdash; Preview/share page (public links)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout callout-green"><p><strong>Deployed:</strong> Backend on Railway (migrating to Cloud Run for production). Frontend on Vercel. Both live and running.</p></div>
+</div>
+
+<!-- ========== 15 INTEGRATION PLAN ========== -->
+<div class="container page-break" id="s15">
+  <h2><span class="num">15.</span> Integration Plan</h2>
+  <p>How the existing Ad Creative tool evolves into the full AI Made Easy platform.</p>
+
+  <h3>Step 1: Platform Shell</h3>
+  <div class="card" style="margin: 8px 0;">
+    <ul style="margin-top: 0;">
+      <li>Refactor AppShell: tool-level navigation (not just project nav)</li>
+      <li>Dashboard hub with tool grid, research status, recent activity</li>
+      <li>Multi-step onboarding wizard &rarr; creates <code>business_context</code></li>
+      <li>Ad Creative UI moves from <code>/create</code> to <code>/tools/ads/create</code></li>
+    </ul>
+  </div>
+
+  <h3>Step 2: Shared Business Context</h3>
+  <div class="card" style="margin: 8px 0;">
+    <ul style="margin-top: 0;">
+      <li>Create <code>business_context</code> table + API: <code>GET/PATCH /api/business-context</code></li>
+      <li>Ad Creator reads defaults from context &mdash; user can still override per-project</li>
+      <li>All future tools inherit the same pre-fill behavior</li>
+    </ul>
+  </div>
+
+  <h3>Step 3: Deep Research</h3>
+  <div class="card" style="margin: 8px 0;">
+    <ul style="margin-top: 0;">
+      <li>Build <code>research_graph.py</code>: scrape &rarr; competitors &rarr; market &rarr; synthesize</li>
+      <li>Research results injected into every tool's LangGraph state</li>
+      <li>Research dashboard UI: view results, trigger refresh, see sources</li>
+    </ul>
+  </div>
+
+  <h3>Step 4: Add Tools (one at a time)</h3>
+  <div class="card" style="margin: 8px 0;">
+    <p>Each tool follows the 3-file pattern:</p>
+    <ol style="margin-top: 4px;">
+      <li><strong>Pipeline:</strong> <code>app/agent/{tool}_graph.py</code></li>
+      <li><strong>Router:</strong> <code>app/routers/{tool}.py</code></li>
+      <li><strong>UI:</strong> <code>app/(app)/tools/{tool}/</code></li>
+      <li>Wire to shared context + research + notifications + credits</li>
+    </ol>
+  </div>
+
+  <h3>Step Dependencies</h3>
+  <p>Steps must be done in order &mdash; each builds on the previous one.</p>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+flowchart LR
+    S0["Phase 0\nAd Creator\n(DONE)"]
+    S1["Step 1\nPlatform Shell"]
+    S2["Step 2\nBusiness Context"]
+    S3["Step 3\nDeep Research"]
+    S4["Step 4\nAdd Tools"]
+    S5["Step 5\nBilling + Admin"]
+
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S2 --> S5
+
+    S4 -.->|each tool\nindependent| S4
+
+    style S0 fill:#d1fae5,stroke:#10b981,color:#1e293b
+    style S1 fill:#fef3c7,stroke:#f59e0b,color:#1e293b
+    style S2 fill:#fef3c7,stroke:#f59e0b,color:#1e293b
+    style S3 fill:#ede9fe,stroke:#8b5cf6,color:#1e293b
+    style S4 fill:#ede9fe,stroke:#8b5cf6,color:#1e293b
+    style S5 fill:#dbeafe,stroke:#3b82f6,color:#1e293b
+    </pre>
+  </div>
+  <p class="mermaid-caption">Step 1 must come before Step 2 (context needs the shell). Step 3 needs context. Step 4 tools can be added in parallel once research is live. Step 5 (billing) can run in parallel with Step 3+.</p>
+</div>
+
+<!-- ========== 16 ROADMAP ========== -->
+<div class="container page-break" id="s16">
+  <h2><span class="num">16.</span> Roadmap</h2>
+  <div class="timeline">
+    <div class="tl-item done">
+      <h5>Phase 0: Static Ads Generator</h5>
+      <p>Full pipeline: generation, tweaking, SSE, memory, notifications, auth, retry. Deployed on Vercel + Railway.</p>
+      <span class="tag tag-green">SHIPPED</span>
+    </div>
+    <div class="tl-item">
+      <h5>Phase 1: Platform Foundation</h5>
+      <p>Onboarding wizard, business_context, dashboard hub, draft saving. Migrate Ads to <code>/tools/ads</code>.</p>
+      <span class="tag tag-orange">NEXT</span>
+    </div>
+    <div class="tl-item">
+      <h5>Phase 2: Deep Research Engine</h5>
+      <p>Perplexity + Claude pipeline. Research dashboard. Auto-refresh schedule. Inject into all tools.</p>
+      <span class="tag tag-purple">PLANNED</span>
+    </div>
+    <div class="tl-item">
+      <h5>Phase 3: Tier 1 Digital Minions</h5>
+      <p>LP Copywriter, LP Analyzer, Email Brainstormer, Lead Magnet Ideation. Quick single-step tools.</p>
+      <span class="tag tag-purple">PLANNED</span>
+    </div>
+    <div class="tl-item">
+      <h5>Phase 4: Tier 2 Robust Apps</h5>
+      <p>Email Writer, Calendar Planner, Lead Magnet PDF Writer, Ads Modifier.</p>
+      <span class="tag tag-gray">FUTURE</span>
+    </div>
+    <div class="tl-item">
+      <h5>Phase 5: Billing &amp; Admin</h5>
+      <p>Stripe integration, credit system, pricing page, admin dashboard. Migrate backend to Cloud Run.</p>
+      <span class="tag tag-gray">FUTURE</span>
+    </div>
+    <div class="tl-item">
+      <h5>Phase 6: Scale &amp; Polish</h5>
+      <p>More tools, visual polish, mobile optimization, launch marketing.</p>
+      <span class="tag tag-gray">FUTURE</span>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 17 TECHNICAL DIAGRAMS ========== -->
+<div class="container page-break" id="s17">
+  <h2><span class="num">17.</span> Technical Diagrams</h2>
+  <p>Interactive diagrams rendered with Mermaid.js. All use large font sizes (16px) for readability, short labels for clarity, and proper spacing between elements.</p>
+
+  <!-- 15.1 ERD Overview -->
+  <h3>17.1 &mdash; Entity Relationship Overview</h3>
+  <p>High-level view of all tables and how they connect. Full column details are in Section 09.</p>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+erDiagram
+    PROFILES ||--|| BIZ_CONTEXT : has
+    PROFILES ||--o{ BIZ_RESEARCH : has
+    PROFILES ||--o{ NOTIFICATIONS : receives
+    PROFILES ||--o{ PROJECTS : owns
+    PROFILES ||--|| SUBSCRIPTIONS : has
+    PROFILES ||--o{ CREDIT_LEDGER : tracks
+    PROFILES ||--o{ USAGE_EVENTS : logs
+    PROFILES ||--o{ INVOICES : pays
+    PROJECTS ||--o{ GENERATIONS : contains
+    PROJECTS ||--o{ CHAT_MSGS : contains
+    PROJECTS ||--o{ AGENT_MEMORY : stores
+    GENERATIONS ||--o{ CHAT_MSGS : linked
+
+    PROFILES {
+        uuid id PK
+        text email
+        text role
+        text plan
+        int credits
+    }
+    BIZ_CONTEXT {
+        uuid id PK
+        uuid user_id FK
+        text business_name
+        jsonb products
+    }
+    PROJECTS {
+        uuid id PK
+        uuid user_id FK
+        text campaign_goal
+        text status
+    }
+    SUBSCRIPTIONS {
+        uuid id PK
+        uuid user_id FK
+        text plan
+        text status
+    }
+    </pre>
+  </div>
+  <p class="mermaid-caption">Fig 17.1 &mdash; Entity relationships. PROFILES is the central entity connecting to business data, tools, and billing.</p>
+</div>
+
+<!-- 15.2 Ad Creative ERD -->
+<div class="container">
+  <h3>17.2 &mdash; Ad Creative Tables (Detail)</h3>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+erDiagram
+    PROJECTS ||--o{ GENERATIONS : "has many"
+    PROJECTS ||--o{ CHAT_MSGS : "has many"
+    PROJECTS ||--o{ AGENT_MEMORY : "has many"
+    GENERATIONS ||--o{ CHAT_MSGS : "linked to"
+
+    PROJECTS {
+        uuid id PK
+        uuid user_id FK
+        text business_name
+        text campaign_goal
+        text target_audience
+        text status
+        text image_model
+    }
+    GENERATIONS {
+        uuid id PK
+        uuid project_id FK
+        text model_used
+        jsonb ad_copy
+        text image_url
+        bool is_favorite
+    }
+    CHAT_MSGS {
+        uuid id PK
+        uuid project_id FK
+        uuid generation_id FK
+        text role
+        text content
+    }
+    AGENT_MEMORY {
+        uuid id PK
+        uuid project_id FK
+        text category
+        text content
+        float confidence
+    }
+    </pre>
+  </div>
+  <p class="mermaid-caption">Fig 17.2 &mdash; Ad Creative tool tables. Projects contain generations, chat messages link to both project and generation, agent memory stores learned brand preferences.</p>
+</div>
+
+<!-- 15.3 Billing ERD -->
+<div class="container">
+  <h3>17.3 &mdash; Billing &amp; Usage Tables (Detail)</h3>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+erDiagram
+    PROFILES ||--|| SUBSCRIPTIONS : "has one"
+    PROFILES ||--o{ CREDIT_LEDGER : "has many"
+    PROFILES ||--o{ USAGE_EVENTS : "has many"
+    PROFILES ||--o{ INVOICES : "has many"
+
+    SUBSCRIPTIONS {
+        uuid id PK
+        uuid user_id FK
+        text stripe_customer_id
+        text plan
+        text status
+        timestamptz period_end
+    }
+    CREDIT_LEDGER {
+        uuid id PK
+        uuid user_id FK
+        int amount
+        int balance_after
+        text tool
+        text reason
+    }
+    USAGE_EVENTS {
+        uuid id PK
+        uuid user_id FK
+        text tool
+        text action
+        int credits_used
+        decimal api_cost_usd
+        bool success
+    }
+    INVOICES {
+        uuid id PK
+        uuid user_id FK
+        text stripe_invoice_id
+        int amount_cents
+        text status
+    }
+    </pre>
+  </div>
+  <p class="mermaid-caption">Fig 17.3 &mdash; Billing tables. Subscriptions (Stripe sync), credit ledger (debit/credit log), usage events (per-action cost tracking), invoices (payment history).</p>
+</div>
+
+<!-- 15.4 Platform Use Cases -->
+<div class="container">
+  <h3>17.4 &mdash; Platform Use Cases</h3>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+flowchart LR
+    User["Business Owner"]
+
+    subgraph Auth ["Authentication"]
+        A1["Sign Up / Login"]
+        A2["Google OAuth"]
+    end
+
+    subgraph Setup ["Onboarding"]
+        B1["Fill Business Profile"]
+        B2["Upload Brand Assets"]
+        B3["Run Deep Research"]
+    end
+
+    subgraph Tools ["Use Tools"]
+        C1["Generate Ad Creatives"]
+        C2["Tweak Ads via Chat"]
+        C3["Write Email Campaign"]
+        C4["Generate LP Copy"]
+        C5["Create Lead Magnet"]
+        C6["Plan Marketing Calendar"]
+    end
+
+    subgraph Manage ["Management"]
+        D1["View Dashboard"]
+        D2["Switch Between Tools"]
+        D3["Manage Billing"]
+        D4["View Notifications"]
+        D5["Download / Export"]
+    end
+
+    User --> A1
+    User --> B1
+    User --> C1
+    User --> C3
+    User --> D1
+    User --> D3
+
+    style User fill:#dbeafe,stroke:#3b82f6,color:#1e293b
+    style A1 fill:#ede9fe,stroke:#8b5cf6,color:#1e293b
+    style A2 fill:#ede9fe,stroke:#8b5cf6,color:#1e293b
+    style C1 fill:#d1fae5,stroke:#10b981,color:#1e293b
+    style C2 fill:#d1fae5,stroke:#10b981,color:#1e293b
+    style C3 fill:#d1fae5,stroke:#10b981,color:#1e293b
+    style D1 fill:#fef3c7,stroke:#f59e0b,color:#1e293b
+    style D3 fill:#fef3c7,stroke:#f59e0b,color:#1e293b
+    </pre>
+  </div>
+  <p class="mermaid-caption">Fig 17.4 &mdash; Platform use cases. Business owner signs up, onboards, uses tools, and manages their account.</p>
+</div>
+
+<!-- 15.5 Ad Generation Sequence — simplified for readability -->
+<div class="container">
+  <h3>17.5 &mdash; Ad Generation Sequence</h3>
+  <p>Full request lifecycle from button click to final result. Simplified to 4 participants for readability.</p>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+sequenceDiagram
+    participant User
+    participant App as App (FE + API)
+    participant AI as AI Services
+    participant DB as Database
+
+    User->>App: Click "Generate Ads"
+    App->>DB: Create project record
+    DB-->>App: project_id
+
+    Note over App: SSE stream opened to browser
+
+    App->>DB: Fetch business context
+    DB-->>App: Context + research data
+
+    App->>AI: Analyze campaign brief (Claude)
+    AI-->>App: Strategy JSON
+
+    App->>AI: Write ad copy x3 (Claude)
+    AI-->>App: 3 ad copy variations
+
+    App->>AI: Generate image #1 (fal.ai)
+    AI-->>App: Image URL #1
+    App->>AI: Generate image #2 (fal.ai)
+    AI-->>App: Image URL #2
+    App->>AI: Generate image #3 (fal.ai)
+    AI-->>App: Image URL #3
+
+    Note over AI: Each image retries up to 5x on failure
+
+    App->>DB: Save 3 generations
+    App->>DB: Save notification
+    App->>DB: Log usage + deduct credits
+
+    App-->>User: SSE: show 3 ad creatives
+    </pre>
+  </div>
+  <p class="mermaid-caption">Fig 17.5 &mdash; Full sequence from click to rendered creatives. App = Frontend + FastAPI + LangGraph combined. AI Services = Claude (copy) + fal.ai (images). Each image generation retries up to 5 times with exponential backoff.</p>
+</div>
+
+<!-- 15.6 Billing Flow -->
+<div class="container">
+  <h3>17.6 &mdash; Billing &amp; Credit Flow</h3>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+flowchart TB
+    A1["User Signs Up"] --> A2["Free Plan\n10 credits"]
+
+    A2 --> C1
+
+    B1["User Clicks Upgrade"] --> B2["Stripe Checkout"]
+    B2 --> B3{"Payment OK?"}
+    B3 -->|Yes| B4["Webhook Received"]
+    B3 -->|No| B5["Back to Pricing"]
+    B4 --> B6["Create Subscription"]
+    B6 --> B7["Add Credits"]
+    B7 --> C1
+
+    C1["User Triggers Action"] --> C2{"Enough Credits?"}
+    C2 -->|No| C3["402 Error\nShow Upgrade"]
+    C2 -->|Yes| C4["Deduct Credits"]
+    C4 --> C5["Run Pipeline"]
+    C5 --> C6["Log Usage Event"]
+
+    D1["Monthly Renewal"] --> D2["Stripe invoice.paid"]
+    D2 --> D3["Refill Credits"]
+    D3 --> C1
+
+    style A1 fill:#dbeafe,stroke:#3b82f6,color:#1e293b
+    style B2 fill:#ede9fe,stroke:#8b5cf6,color:#1e293b
+    style B4 fill:#d1fae5,stroke:#10b981,color:#1e293b
+    style C4 fill:#fef3c7,stroke:#f59e0b,color:#1e293b
+    style C3 fill:#fee2e2,stroke:#ef4444,color:#1e293b
+    style D3 fill:#d1fae5,stroke:#10b981,color:#1e293b
+    </pre>
+  </div>
+  <p class="mermaid-caption">Fig 17.6 &mdash; Complete billing lifecycle. Sign up &rarr; free credits &rarr; upgrade via Stripe &rarr; credit deduction per action &rarr; monthly renewal auto-refill.</p>
+</div>
+
+<!-- 15.7 Admin Use Cases -->
+<div class="container">
+  <h3>17.7 &mdash; Admin Dashboard Use Cases</h3>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+flowchart LR
+    Admin["Platform Admin\n(Walt)"]
+
+    subgraph Dashboard ["Admin Panel /admin"]
+        direction TB
+        P1["View KPIs"]
+        P2["Browse Users"]
+        P3["User Detail"]
+        P4["Change Plan / Add Credits"]
+        P5["Revenue Charts"]
+        P6["API Cost Breakdown"]
+        P7["Usage Analytics"]
+        P8["System Health"]
+        P9["Error Logs"]
+    end
+
+    Admin --> P1
+    Admin --> P2
+    P2 --> P3
+    P3 --> P4
+    Admin --> P5
+    Admin --> P6
+    Admin --> P7
+    Admin --> P8
+    P8 --> P9
+
+    style Admin fill:#fee2e2,stroke:#ef4444,color:#1e293b
+    style P1 fill:#d1fae5,stroke:#10b981,color:#1e293b
+    style P5 fill:#dbeafe,stroke:#3b82f6,color:#1e293b
+    style P6 fill:#ffedd5,stroke:#f97316,color:#1e293b
+    style P8 fill:#fef3c7,stroke:#f59e0b,color:#1e293b
+    </pre>
+  </div>
+  <p class="mermaid-caption">Fig 17.7 &mdash; Admin use cases. Platform owner monitors KPIs, manages users, tracks revenue and costs, debugs failures.</p>
+</div>
+
+<!-- 15.8 Tool Module Pattern -->
+<div class="container">
+  <h3>17.8 &mdash; Adding a New Tool (Module Pattern)</h3>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+flowchart TB
+    subgraph FE ["Frontend (Next.js)"]
+        F1["tools/{name}/page.tsx"]
+        F2["tools/{name}/create/page.tsx"]
+        F3["{Name}Results.tsx"]
+        F4["lib/api.ts endpoints"]
+    end
+
+    subgraph BE ["Backend (FastAPI)"]
+        B1["routers/{name}.py"]
+        B2["agent/{name}_graph.py"]
+        B3["supabase_service.py"]
+        B4["main.py register"]
+    end
+
+    subgraph DB ["Database (Supabase)"]
+        D1["migration SQL"]
+        D2["{name}_projects"]
+        D3["{name}_outputs"]
+        D4["RLS policies"]
+    end
+
+    subgraph Shared ["Shared Platform"]
+        S1["JWT Auth"]
+        S2["Credit Deduction"]
+        S3["Notifications"]
+        S4["Context Injection"]
+        S5["SSE Streaming"]
+    end
+
+    F1 -->|HTTP + JWT| B1
+    F2 -->|POST| B1
+    B1 --> B2
+    B2 --> S4
+    B2 --> S2
+    B2 --> S3
+    B1 --> S5
+    B3 --> D2
+    B3 --> D3
+
+    style S1 fill:#fef3c7,stroke:#f59e0b,color:#1e293b
+    style S2 fill:#fef3c7,stroke:#f59e0b,color:#1e293b
+    style S3 fill:#fef3c7,stroke:#f59e0b,color:#1e293b
+    style S4 fill:#fef3c7,stroke:#f59e0b,color:#1e293b
+    style S5 fill:#fef3c7,stroke:#f59e0b,color:#1e293b
+    </pre>
+  </div>
+  <p class="mermaid-caption">Fig 17.8 &mdash; Adding a new tool: 3 frontend files, 2 backend files, 1 migration. All shared services (auth, credits, notifications, context, SSE) are inherited automatically.</p>
+</div>
+
+<!-- 15.9 Research Pipeline -->
+<div class="container">
+  <h3>17.9 &mdash; Deep Research Pipeline</h3>
+  <div class="mermaid-wrap">
+    <pre class="mermaid">
+flowchart TB
+    START(("Start")) --> TRIGGER
+
+    TRIGGER{"Trigger?"}
+    TRIGGER -->|Onboarding done| N1
+    TRIGGER -->|Manual refresh| N1
+    TRIGGER -->|Weekly cron| N1
+
+    N1["Scrape Website\nExtract messaging and tone"]
+    N1 --> N2
+
+    N2["Research Competitors\n3-5 Perplexity queries each"]
+    N2 --> N3
+
+    N3["Analyze Market\nTrends, pain points, angles"]
+    N3 --> N4
+
+    N4["Synthesize with Claude\nSWOT, insights, recommendations"]
+    N4 --> N5
+
+    N5["Save Research\nUPSERT business_research JSONB"]
+    N5 --> DONE(("Done"))
+
+    style START fill:#6366f1,color:#fff
+    style DONE fill:#10b981,color:#fff
+    style N1 fill:#dbeafe,stroke:#3b82f6,color:#1e293b
+    style N2 fill:#cffafe,stroke:#06b6d4,color:#1e293b
+    style N3 fill:#cffafe,stroke:#06b6d4,color:#1e293b
+    style N4 fill:#ede9fe,stroke:#8b5cf6,color:#1e293b
+    style N5 fill:#d1fae5,stroke:#10b981,color:#1e293b
+    </pre>
+  </div>
+  <p class="mermaid-caption">Fig 17.9 &mdash; Deep research LangGraph pipeline. Triggered by onboarding, manual refresh, or weekly cron. Output: structured JSONB shared across all tools.</p>
+</div>
+
+<!-- ========== FOOTER ========== -->
+<div class="container">
+  <hr>
+  <p style="text-align: center; color: #94a3b8; font-size: 12px; margin-top: 16px;">
+    AI Made Easy &mdash; Technical Platform Specification v4.1 (C4 + arc42 Framework)<br>
+    Prepared by Atharva Jaiswal for Walt Clay | March 2, 2026
+  </p>
+</div>
+
+</body>
+</html>
